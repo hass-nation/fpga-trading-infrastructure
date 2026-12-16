@@ -15,3 +15,10 @@
 - Added a JSON-emitting comparison benchmark and documented tree/list, linear, flat-vector, and direct-addressed/pool trade-offs.
 - Debug warnings-as-errors suite passes locally. The oracle intentionally covers limit/GTC matching; risk, STP, and special time-in-force semantics remain covered by focused tests rather than the oracle.
 - CI now runs the complete suite under AddressSanitizer and UndefinedBehaviorSanitizer in addition to Debug/Release builds.
+
+## 2026-12-16 — Pooled book and network simulation core
+
+- Added a bounded direct-addressed tick ladder backed by contiguous intrusive FIFO nodes. It performs no order-node allocations after construction and fails explicitly at capacity.
+- Differentially checked 15,000 seeded limit/GTC events and cancellations against the independent reference book, including pool exhaustion.
+- Began M2 with an integer-nanosecond deterministic scheduler and unidirectional serialized link with finite byte buffering, FIFO tail drop, propagation, queue occupancy, utilization inputs, and packet/drop counters.
+- Analytically checked two 100-byte packets at 1 Gb/s plus 50 ns propagation: deliveries occur at 850 ns and 1650 ns. This is a model validation, not physical hardware measurement.

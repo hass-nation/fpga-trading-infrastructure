@@ -20,6 +20,8 @@ The order book uses ordered price levels, linked FIFO queues, a live-ID hash ind
 
 The market-data layer also includes CRC32-framed journals and transactional snapshot recovery. A deliberately simple O(n) reference matcher validates the optimized book with a deterministic 50,000-event randomized differential test. Data-structure analysis is in `docs/order_book_design.md`.
 
+The allocation experiment adds a bounded intrusive-node pool with a direct-addressed tick ladder. Milestone 2 has begun with a deterministic integer-time event scheduler and analytically checked serialized finite-buffer link; see `docs/network_model.md` for exact semantics and limitations.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones

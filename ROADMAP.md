@@ -11,11 +11,12 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [x] Transactional snapshots/reconstruction and checksummed deterministic binary journal
 - [x] Independent O(n) reference book and 50,000-event seeded differential test
 - [x] Reproducible tree/list versus linear-reference benchmark and design comparison
-- [ ] Venue abstraction and pooled/direct-addressed optimized book experiment
+- [x] Bounded intrusive pool/direct-addressed book with seeded differential testing
+- [ ] Venue abstraction and hierarchical best-price bitmap experiment
 
 ## M2–M9
 
-- [ ] Discrete-event leaf-spine network simulator and analytical validation
+- [ ] Discrete-event leaf-spine network simulator and analytical validation (scheduler, serialized finite-buffer link, counters, and analytical link test complete)
 - [ ] Multi-venue fixed-point opportunity scoring, reference and optimized CPU
 - [ ] Synthesizable streaming SystemVerilog scoring/top-K pipeline
 - [ ] Verilator/cocotb differential, reset and backpressure verification
@@ -24,4 +25,4 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [ ] End-to-end scenario runner and machine-readable outputs
 - [ ] Research report using reproduced measurements only
 
-Next: implement the pooled/direct-addressed book experiment, then begin the discrete-event network scheduler and link model.
+Next: add packets, switches, queue disciplines, ECMP, and leaf-spine topology on the validated scheduler/link core.
