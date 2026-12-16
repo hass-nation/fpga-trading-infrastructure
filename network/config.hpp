@@ -1,0 +1,10 @@
+#pragma once
+#include "fabric.hpp"
+#include <charconv>
+#include <istream>
+#include <string>
+#include <unordered_set>
+namespace network{
+inline std::uint64_t config_integer(const std::string&text){std::uint64_t value{};auto end=text.data()+text.size();auto result=std::from_chars(text.data(),end,value);if(result.ec!=std::errc{}||result.ptr!=end)throw std::invalid_argument("invalid configuration integer");return value;}
+inline FabricConfig load_fabric_config(std::istream&input){FabricConfig config;std::unordered_set<std::string>seen;std::string line;std::size_t number=0;while(std::getline(input,line)){++number;if(line.empty()||line[0]=='#')continue;auto equals=line.find('=');if(equals==std::string::npos||equals==0||equals+1==line.size())throw std::invalid_argument("invalid configuration line "+std::to_string(number));auto key=line.substr(0,equals),value=line.substr(equals+1);if(!seen.insert(key).second)throw std::invalid_argument("duplicate configuration key");auto integer=[&]{return config_integer(value);};if(key=="leaves")config.leaves=std::uint32_t(integer());else if(key=="spines")config.spines=std::uint32_t(integer());else if(key=="hosts_per_leaf")config.hosts_per_leaf=std::uint32_t(integer());else if(key=="link_bits_per_second")config.link_bits_per_second=integer();else if(key=="propagation_ns")config.propagation_delay=integer();else if(key=="switch_processing_ns")config.switch_processing_delay=integer();else if(key=="buffer_bytes")config.buffer_bytes=std::size_t(integer());else if(key=="cut_through_bytes")config.cut_through_bytes=std::size_t(integer());else if(key=="queue")config.queue_discipline=value=="fifo"?QueueDiscipline::fifo:value=="strict_priority"?QueueDiscipline::strict_priority:throw std::invalid_argument("unknown queue discipline");else if(key=="switching")config.switching_mode=value=="store_and_forward"?SwitchingMode::store_and_forward:value=="cut_through"?SwitchingMode::cut_through:throw std::invalid_argument("unknown switching mode");else throw std::invalid_argument("unknown configuration key");}return config;}
+}

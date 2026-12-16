@@ -16,4 +16,14 @@ The fabric regression sends a 100-byte packet across two 1 Gb/s links with 50 ns
 
 Traffic utilities schedule synchronized many-to-one incast and finite periodic background streams. They use explicit packet counts, start times, intervals, IDs, flow IDs, endpoints, sizes, and traffic classes so experiments remain deterministic.
 
-Current limitations are explicit: links are unidirectional; endpoint access links, multicast, explicit packet reordering, and transport feedback are not implemented yet. Strict priority can starve lower classes. Cut-through is a prefix-timing approximation. ECMP is static per flow and does not react to congestion. No claim is made that this model captures physical-layer, NIC, or full TCP behavior.
+Transport experiments provide three intentionally bounded models:
+
+- UDP submits once and records delivery without acknowledgement or retransmission.
+- `SimplifiedTcp` is stop-and-wait ARQ with a fixed retransmission timeout, data/ACK packets, and a bounded retry count. It is not a TCP congestion-control, receive-window, byte-stream, delayed-ACK, or fast-retransmit model.
+- `CreditTransport` limits concurrent messages with receiver-returned credits. A dropped message does not return a credit; there is no RDMA loss recovery, PFC, ECN, or congestion-control model.
+
+Multicast currently performs deterministic source replication into unicast fabric packets. This exercises distribution fan-out and congestion but does not claim switch-level multicast replication efficiency.
+
+`configs/leaf_spine_baseline.cfg` is a strict line-oriented machine-readable topology file. Duplicate, unknown, malformed, and invalid enum fields are rejected by `load_fabric_config`; values specify topology size, link rate, delays, buffers, queue discipline, switching mode, and cut-through prefix.
+
+Current limitations are explicit: links are unidirectional; endpoint access links, switch-replicated multicast, and explicit packet reordering are not implemented yet. Strict priority can starve lower classes. Cut-through is a prefix-timing approximation. ECMP is static per flow and does not react to congestion. Transport models are experimental abstractions, not protocol-compliant TCP or RDMA implementations. No claim is made that this model captures physical-layer or NIC behavior.

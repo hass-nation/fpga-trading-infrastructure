@@ -1,0 +1,9 @@
+#include "config.hpp"
+#include "transport.hpp"
+#include <array>
+#include <sstream>
+#include <stdexcept>
+void check(bool x){if(!x)throw std::runtime_error("transport test failed");}
+int main(){using namespace network;std::istringstream text("leaves=2\nspines=1\nhosts_per_leaf=2\nlink_bits_per_second=1000000000\npropagation_ns=50\nswitch_processing_ns=10\nbuffer_bytes=2000\nqueue=strict_priority\nswitching=store_and_forward\ncut_through_bytes=64\n");auto config=load_fabric_config(text);check(config.spines==1&&config.queue_discipline==QueueDiscipline::strict_priority);Simulator sim;LeafSpineFabric fabric(sim,config);UdpTransport udp(fabric);std::uint64_t received=0;udp.send({1,1,0,3,100},[&](const Packet&){++received;});std::array<std::uint32_t,2>group{2,3};multicast_source_replication(fabric,{10,2,0,0,100},group,[&](const Packet&){++received;});CreditTransport rdma(fabric,1);check(rdma.send({20,3,0,3,100},[&](const Packet&){++received;}));check(!rdma.send({21,3,0,3,100},[](const Packet&){}));sim.run();check(received==4&&udp.stats().delivered==1&&rdma.available_credits()==1);
+ Simulator tcp_sim;LeafSpineFabric tcp_fabric(tcp_sim,config);SimplifiedTcp tcp(tcp_sim,tcp_fabric,10'000,2);bool complete=false;tcp.send({30,4,0,3,100},[&]{complete=true;});tcp_sim.run();check(complete&&tcp.stats().sent==1&&tcp.stats().delivered==1&&!tcp.stats().retransmissions);
+ FabricConfig lossy=config;lossy.buffer_bytes=50;Simulator loss_sim;LeafSpineFabric loss_fabric(loss_sim,lossy);SimplifiedTcp failed(loss_sim,loss_fabric,1000,2);failed.send({40,5,0,3,100},[]{});loss_sim.run();check(failed.stats().sent==3&&failed.stats().retransmissions==2&&failed.stats().failures==1);bool bad=false;std::istringstream duplicate("leaves=2\nleaves=3\n");try{load_fabric_config(duplicate);}catch(const std::invalid_argument&){bad=true;}check(bad);}

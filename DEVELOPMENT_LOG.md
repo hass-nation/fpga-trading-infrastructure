@@ -36,3 +36,10 @@
 - Added parameterized cut-through prefix delivery while retaining output occupancy through full-frame serialization; documented this as a packet-level approximation.
 - Added finite synchronized incast and periodic background generators with explicit workload parameters.
 - Regression tests cover non-preemptive priority ordering, a 64-byte cut-through prefix, unchanged store-and-forward analytical timings, and five generated packets delivered through a roomy fabric.
+
+## 2026-12-16 — Multicast, transport abstractions, and topology configuration
+
+- Added strict topology configuration parsing plus a checked-in leaf–spine baseline scenario.
+- Added one-shot UDP, source-replicated multicast, fixed-RTO stop-and-wait TCP-like ARQ, and receiver-credit-limited RDMA-inspired message delivery.
+- Tests cover multicast fan-out, credit exhaustion/return, data/ACK completion, and bounded retransmission failure when every frame exceeds the configured buffer.
+- These are explicitly simplified experimental models: no TCP window/congestion control, switch multicast replication, RDMA loss recovery, PFC, or ECN is claimed.
