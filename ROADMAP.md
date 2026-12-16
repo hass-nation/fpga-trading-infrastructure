@@ -8,9 +8,10 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [x] Limit/market and GTC/IOC/FOK semantics
 - [x] Tick/lot/notional/quantity validation and self-trade prevention
 - [x] Exchange sequencing, endian-defined binary codec, sequence-gap tracking
-- [ ] Venue abstraction, snapshots/reconstruction, deterministic binary journal
-- [ ] Independent reference book and seeded randomized differential tests
-- [ ] Pool/flat versus tree/list allocation and cache benchmark
+- [x] Transactional snapshots/reconstruction and checksummed deterministic binary journal
+- [x] Independent O(n) reference book and 50,000-event seeded differential test
+- [x] Reproducible tree/list versus linear-reference benchmark and design comparison
+- [ ] Venue abstraction and pooled/direct-addressed optimized book experiment
 
 ## M2–M9
 
@@ -23,4 +24,4 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [ ] End-to-end scenario runner and machine-readable outputs
 - [ ] Research report using reproduced measurements only
 
-Next: journal/snapshot reconstruction and a reference model, followed by seeded differential workloads.
+Next: implement the pooled/direct-addressed book experiment, then begin the discrete-event network scheduler and link model.

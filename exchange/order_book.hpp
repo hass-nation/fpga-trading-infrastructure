@@ -12,7 +12,7 @@ namespace exchange {
 using I=std::int64_t; using Sequence=std::uint64_t;
 enum class Side:std::uint8_t{buy,sell}; enum class OrderType:std::uint8_t{limit,market}; enum class TimeInForce:std::uint8_t{gtc,ioc,fok};
 enum class SelfTradePolicy:std::uint8_t{allow,cancel_aggressor,cancel_resting}; enum class OrderState:std::uint8_t{accepted,partially_filled,filled,cancelled,rejected};
-struct Order{I id{},price{},qty{},participant{};Side side{Side::buy};OrderType type{OrderType::limit};TimeInForce tif{TimeInForce::gtc};};
+struct Order{I id{},price{},qty{},participant{};Side side{Side::buy};OrderType type{OrderType::limit};TimeInForce tif{TimeInForce::gtc};bool operator==(const Order&)const=default;};
 struct Fill{I maker{},taker{},price{},qty{};Sequence sequence{};bool operator==(const Fill&)const=default;};
 struct RiskLimits{I max_order_qty{1'000'000},max_notional{1'000'000'000'000LL};};
 struct InstrumentConfig{I tick_size{1},lot_size{1};SelfTradePolicy self_trade{SelfTradePolicy::cancel_aggressor};};
@@ -33,4 +33,5 @@ public:
  bool cancel(I id){auto i=live_.find(id);if(i==live_.end())return false;auto loc=i->second;auto&ls=levels(loc.side);auto l=ls.find(loc.price);l->second.erase(loc.node);if(l->second.empty())ls.erase(l);live_.erase(i);++sequence_;return true;}
  SubmitResult amend_order(I id,I price,I qty){auto i=live_.find(id);if(i==live_.end())throw std::invalid_argument("unknown order");Order o=*i->second.node;if(price==o.price&&qty>0&&qty<=o.qty&&qty%config_.lot_size==0){i->second.node->qty=qty;++sequence_;return{OrderState::accepted,qty,{}};}used_ids_.erase(id);cancel(id);o.price=price;o.qty=qty;return submit_order(o);}
  std::vector<Fill>amend(I id,I p,I q){return amend_order(id,p,q).fills;}std::optional<Order>lookup(I id)const{auto i=live_.find(id);return i==live_.end()?std::nullopt:std::optional<Order>(*i->second.node);}std::optional<I>best(bool buy)const{const auto&ls=levels(buy?Side::buy:Side::sell);if(ls.empty())return{};return buy?ls.rbegin()->first:ls.begin()->first;}std::size_t size()const{return live_.size();}Sequence sequence()const{return sequence_;}
+ std::vector<Order> orders()const{std::vector<Order>out;out.reserve(live_.size());auto copy=[&](const Levels&ls){for(const auto&[price,queue]:ls){(void)price;out.insert(out.end(),queue.begin(),queue.end());}};copy(bids_);copy(asks_);std::sort(out.begin(),out.end(),[](const Order&a,const Order&b){return a.id<b.id;});return out;}
 };}

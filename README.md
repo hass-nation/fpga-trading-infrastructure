@@ -18,6 +18,8 @@ The order book uses ordered price levels, linked FIFO queues, a live-ID hash ind
 
 `market_data/binary_codec.hpp` defines a fixed 38-byte little-endian wire message and strict decoder plus sequence-gap tracking. This format is deliberately version-zero and local to the simulator; it is not presented as an exchange protocol.
 
+The market-data layer also includes CRC32-framed journals and transactional snapshot recovery. A deliberately simple O(n) reference matcher validates the optimized book with a deterministic 50,000-event randomized differential test. Data-structure analysis is in `docs/order_book_design.md`.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
