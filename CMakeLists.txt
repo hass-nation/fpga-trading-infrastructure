@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(trading_infrastructure LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+enable_testing()
+add_executable(exchange_test tests/exchange_test.cpp)
+target_include_directories(exchange_test PRIVATE exchange)
+add_test(NAME exchange_test COMMAND exchange_test)
