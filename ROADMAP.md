@@ -18,11 +18,11 @@ Milestones are complete only with implementation, integration, tests, measuremen
 
 - [ ] Discrete-event leaf-spine network simulator and analytical validation (packets, ECMP, queues, switching modes, traces, buffers, workloads, source-replicated multicast, simplified transports, strict topology configuration, counters, and analytical tests complete)
 - [x] Multi-venue fixed-point opportunity scoring, independent reference and bounded-heap optimized CPU
-- [ ] Synthesizable streaming SystemVerilog scoring/top-K pipeline
+- [ ] Synthesizable streaming SystemVerilog scoring/top-K pipeline (elastic saturating score pipeline, backpressure, reset, metadata, and counters implemented; decoder and top-K remain)
 - [ ] Verilator/cocotb differential, reset and backpressure verification
 - [ ] Reproducible Yosys synthesis and resource scaling reports
 - [ ] Benchmark/profiling framework with percentiles and environment metadata
 - [ ] End-to-end scenario runner and machine-readable outputs
 - [ ] Research report using reproduced measurements only
 
-Next: define the FPGA streaming score contract from the completed CPU arithmetic/ranking semantics and begin RTL decoder/pipeline implementation.
+Next: add the streaming binary decoder and deterministic parameterized top-K hardware selector, then differential-test RTL outputs against the CPU contract.
