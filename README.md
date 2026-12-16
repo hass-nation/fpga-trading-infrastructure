@@ -14,7 +14,11 @@ Output columns: input line, maker ID, taker ID, execution price, quantity.
 Commands: ADD symbol id B|S price qty; AMEND symbol id price qty; CANCEL symbol id.
 IDs must increase per instrument for new orders. Prices and quantities are positive integer ticks/lots. Same-price size reductions preserve priority; increases and price changes lose priority. Executions occur at resting prices. The simulator is single-threaded and stops on malformed input.
 
-The order book uses ordered price levels, linked FIFO queues and a live-ID hash index. Cancellation is expected constant-time lookup plus logarithmic level lookup. No historical ID set is retained. This is a correctness-oriented baseline, not an allocation-free low-latency implementation.
+The order book uses ordered price levels, linked FIFO queues, a live-ID hash index, and a historical ID set. It supports limit and market orders, GTC/IOC/FOK, partial fills, tick/lot/notional validation, configurable self-trade prevention, lifecycle results, and exchange sequence numbers. Cancellation is expected constant-time lookup plus logarithmic level lookup. It is a correctness-oriented baseline, not an allocation-free low-latency implementation.
+
+`market_data/binary_codec.hpp` defines a fixed 38-byte little-endian wire message and strict decoder plus sequence-gap tracking. This format is deliberately version-zero and local to the simulator; it is not presented as an exchange protocol.
+
+See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
-Binary market data, discrete-event network simulation, CPU scoring, RTL accelerator, differential verification, reproducible benchmarks. No physical FPGA performance claims.
+Snapshot/reconstruction and randomized differential exchange testing precede the discrete-event network simulator, CPU scoring, RTL accelerator, hardware/software verification, and reproducible benchmarks. No physical FPGA performance claims.

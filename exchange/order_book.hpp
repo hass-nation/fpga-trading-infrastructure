@@ -1,60 +1,36 @@
 #pragma once
-#include <map>
-#include <list>
-#include <unordered_map>
-#include <vector>
-#include <optional>
-#include <cstdint>
-#include <stdexcept>
 #include <algorithm>
+#include <cstdint>
+#include <list>
+#include <map>
+#include <optional>
+#include <stdexcept>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 namespace exchange {
-using I=std::int64_t;
-struct Order { I id,price,qty; };
-struct Fill { I maker,taker,price,qty; bool operator==(const Fill&) const=default; };
-class Book {
- using Queue=std::list<Order>;
- using Levels=std::map<I,Queue>;
- struct Location {bool buy; I price; Queue::iterator node;};
- Levels bids,asks;
- std::unordered_map<I,Location> live;
- I last_id=0;
- Levels& side(bool buy){return buy?bids:asks;}
- std::vector<Fill> execute(Order o,bool buy){
-  auto& opp=side(!buy); auto& own=side(buy);
-  std::vector<Fill> fills;
-  while(o.qty && !opp.empty()){
-   auto level=buy?opp.begin():std::prev(opp.end());
-   if(buy?level->first>o.price:level->first<o.price) break;
-   auto& q=level->second; auto& m=q.front();
-   I n=std::min(o.qty,m.qty);
-   fills.push_back({m.id,o.id,m.price,n}); o.qty-=n;m.qty-=n;
-   if(!m.qty){live.erase(m.id);q.pop_front();}
-   if(q.empty())opp.erase(level);
-  }
-  if(o.qty){auto& q=own[o.price];q.push_back(o);live.emplace(o.id,Location{buy,o.price,std::prev(q.end())});}
-  return fills;
- }
+using I=std::int64_t; using Sequence=std::uint64_t;
+enum class Side:std::uint8_t{buy,sell}; enum class OrderType:std::uint8_t{limit,market}; enum class TimeInForce:std::uint8_t{gtc,ioc,fok};
+enum class SelfTradePolicy:std::uint8_t{allow,cancel_aggressor,cancel_resting}; enum class OrderState:std::uint8_t{accepted,partially_filled,filled,cancelled,rejected};
+struct Order{I id{},price{},qty{},participant{};Side side{Side::buy};OrderType type{OrderType::limit};TimeInForce tif{TimeInForce::gtc};};
+struct Fill{I maker{},taker{},price{},qty{};Sequence sequence{};bool operator==(const Fill&)const=default;};
+struct RiskLimits{I max_order_qty{1'000'000},max_notional{1'000'000'000'000LL};};
+struct InstrumentConfig{I tick_size{1},lot_size{1};SelfTradePolicy self_trade{SelfTradePolicy::cancel_aggressor};};
+struct SubmitResult{OrderState state{OrderState::rejected};I remaining{};std::vector<Fill> fills;};
+class Book{
+ using Queue=std::list<Order>;using Levels=std::map<I,Queue>;struct Location{Side side;I price;Queue::iterator node;};
+ Levels bids_,asks_;std::unordered_map<I,Location> live_;std::unordered_set<I> used_ids_;InstrumentConfig config_;RiskLimits risk_;Sequence sequence_{};
+ Levels& levels(Side s){return s==Side::buy?bids_:asks_;}const Levels& levels(Side s)const{return s==Side::buy?bids_:asks_;}static Side opposite(Side s){return s==Side::buy?Side::sell:Side::buy;}
+ bool crosses(const Order&o,I p)const{return o.type==OrderType::market||(o.side==Side::buy?p<=o.price:p>=o.price);}
+ I executable(const Order&o)const{I total=0;const auto&opp=levels(opposite(o.side));auto add=[&](const auto&level){for(const auto&r:level.second)if(config_.self_trade==SelfTradePolicy::allow||r.participant!=o.participant)total+=r.qty;};if(o.side==Side::buy){for(auto i=opp.begin();i!=opp.end()&&crosses(o,i->first);++i)add(*i);}else{for(auto i=opp.rbegin();i!=opp.rend()&&crosses(o,i->first);++i)add(*i);}return total;}
+ void validate(const Order&o)const{if(o.id<=0||o.qty<=0||o.qty>risk_.max_order_qty)throw std::invalid_argument("risk: invalid quantity");if(o.qty%config_.lot_size)throw std::invalid_argument("risk: lot size");if(o.type==OrderType::limit&&(o.price<=0||o.price%config_.tick_size))throw std::invalid_argument("risk: tick size");if(o.type==OrderType::market&&o.tif==TimeInForce::gtc)throw std::invalid_argument("market order cannot rest");if(o.type==OrderType::limit&&o.price>risk_.max_notional/o.qty)throw std::invalid_argument("risk: notional");if(used_ids_.contains(o.id))throw std::invalid_argument("duplicate order ID");}
 public:
- Book()=default;
- Book(const Book&)=delete; Book& operator=(const Book&)=delete;
- std::vector<Fill> submit(Order o,bool buy){
-  if(o.id<=last_id||o.price<=0||o.qty<=0)throw std::invalid_argument("invalid order or nonmonotonic ID");
-  last_id=o.id;return execute(o,buy);
- }
- bool cancel(I id){
-  auto it=live.find(id);if(it==live.end())return false;
-  auto loc=it->second;auto& levels=side(loc.buy);auto l=levels.find(loc.price);
-  l->second.erase(loc.node);if(l->second.empty())levels.erase(l);live.erase(it);return true;
- }
- std::vector<Fill> amend(I id,I price,I qty){
-  if(price<=0||qty<=0)throw std::invalid_argument("invalid amendment");
-  auto it=live.find(id);if(it==live.end())throw std::invalid_argument("unknown order");
-  auto loc=it->second;
-  if(price==loc.price&&qty<=loc.node->qty){loc.node->qty=qty;return {};}
-  cancel(id);return execute({id,price,qty},loc.buy);
- }
- std::optional<Order> lookup(I id)const{auto it=live.find(id);if(it==live.end())return {};return *it->second.node;}
- std::optional<I> best(bool buy)const{const auto& s=buy?bids:asks;if(s.empty())return {};return buy?s.rbegin()->first:s.begin()->first;}
- std::size_t size()const{return live.size();}
-};
-}
+ explicit Book(InstrumentConfig c={},RiskLimits r={}):config_(c),risk_(r){if(c.tick_size<=0||c.lot_size<=0)throw std::invalid_argument("invalid instrument configuration");}Book(const Book&)=delete;Book&operator=(const Book&)=delete;
+ SubmitResult submit_order(Order o){validate(o);used_ids_.insert(o.id);++sequence_;if(o.tif==TimeInForce::fok&&executable(o)<o.qty)return{OrderState::cancelled,o.qty,{}};SubmitResult result{OrderState::accepted,o.qty,{}};auto&opp=levels(opposite(o.side));
+  while(o.qty&&!opp.empty()){auto level=o.side==Side::buy?opp.begin():std::prev(opp.end());if(!crosses(o,level->first))break;auto node=level->second.begin();while(node!=level->second.end()&&o.qty){if(node->participant==o.participant&&config_.self_trade!=SelfTradePolicy::allow){if(config_.self_trade==SelfTradePolicy::cancel_aggressor){result.state=OrderState::cancelled;result.remaining=o.qty;return result;}live_.erase(node->id);node=level->second.erase(node);continue;}I q=std::min(o.qty,node->qty);result.fills.push_back({node->id,o.id,node->price,q,++sequence_});o.qty-=q;node->qty-=q;if(!node->qty){live_.erase(node->id);node=level->second.erase(node);}else ++node;}if(level->second.empty())opp.erase(level);}
+  result.remaining=o.qty;if(!o.qty)result.state=OrderState::filled;else if(!result.fills.empty())result.state=OrderState::partially_filled;if(o.qty&&o.type==OrderType::limit&&o.tif==TimeInForce::gtc){auto&q=levels(o.side)[o.price];q.push_back(o);live_.emplace(o.id,Location{o.side,o.price,std::prev(q.end())});}else if(o.qty)result.state=OrderState::cancelled;return result;}
+ std::vector<Fill>submit(Order o,bool buy){o.side=buy?Side::buy:Side::sell;if(!o.participant)o.participant=o.id;return submit_order(o).fills;}
+ bool cancel(I id){auto i=live_.find(id);if(i==live_.end())return false;auto loc=i->second;auto&ls=levels(loc.side);auto l=ls.find(loc.price);l->second.erase(loc.node);if(l->second.empty())ls.erase(l);live_.erase(i);++sequence_;return true;}
+ SubmitResult amend_order(I id,I price,I qty){auto i=live_.find(id);if(i==live_.end())throw std::invalid_argument("unknown order");Order o=*i->second.node;if(price==o.price&&qty>0&&qty<=o.qty&&qty%config_.lot_size==0){i->second.node->qty=qty;++sequence_;return{OrderState::accepted,qty,{}};}used_ids_.erase(id);cancel(id);o.price=price;o.qty=qty;return submit_order(o);}
+ std::vector<Fill>amend(I id,I p,I q){return amend_order(id,p,q).fills;}std::optional<Order>lookup(I id)const{auto i=live_.find(id);return i==live_.end()?std::nullopt:std::optional<Order>(*i->second.node);}std::optional<I>best(bool buy)const{const auto&ls=levels(buy?Side::buy:Side::sell);if(ls.empty())return{};return buy?ls.rbegin()->first:ls.begin()->first;}std::size_t size()const{return live_.size();}Sequence sequence()const{return sequence_;}
+};}
