@@ -42,7 +42,7 @@ module saturating_score_pipeline #(
     logic signed [WIDTH-1:0] maximum,minimum;
     begin
       maximum={1'b0,{(WIDTH-1){1'b1}}}; minimum={1'b1,{(WIDTH-1){1'b0}}}; extended={a[WIDTH-1],a}+{b[WIDTH-1],b};
-      if(extended>{1'b0,maximum}) sat_add={1'b1,maximum}; else if(extended<{1'b1,minimum}) sat_add={1'b1,minimum}; else sat_add={1'b0,extended[WIDTH-1:0]};
+      if(extended>$signed({1'b0,maximum})) sat_add={1'b1,maximum}; else if(extended<$signed({1'b1,minimum})) sat_add={1'b1,minimum}; else sat_add={1'b0,extended[WIDTH-1:0]};
     end
   endfunction
   function automatic logic signed [WIDTH:0] sat_sub(input logic signed [WIDTH-1:0] a,input logic signed [WIDTH-1:0] b);
@@ -50,7 +50,7 @@ module saturating_score_pipeline #(
     logic signed [WIDTH-1:0] maximum,minimum;
     begin
       maximum={1'b0,{(WIDTH-1){1'b1}}}; minimum={1'b1,{(WIDTH-1){1'b0}}}; extended={a[WIDTH-1],a}-{b[WIDTH-1],b};
-      if(extended>{1'b0,maximum}) sat_sub={1'b1,maximum}; else if(extended<{1'b1,minimum}) sat_sub={1'b1,minimum}; else sat_sub={1'b0,extended[WIDTH-1:0]};
+      if(extended>$signed({1'b0,maximum})) sat_sub={1'b1,maximum}; else if(extended<$signed({1'b1,minimum})) sat_sub={1'b1,minimum}; else sat_sub={1'b0,extended[WIDTH-1:0]};
     end
   endfunction
   function automatic logic signed [WIDTH:0] sat_mul(input logic signed [WIDTH-1:0] a,input logic signed [WIDTH-1:0] b);
