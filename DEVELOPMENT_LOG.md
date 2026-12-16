@@ -43,3 +43,12 @@
 - Added one-shot UDP, source-replicated multicast, fixed-RTO stop-and-wait TCP-like ARQ, and receiver-credit-limited RDMA-inspired message delivery.
 - Tests cover multicast fan-out, credit exhaustion/return, data/ACK completion, and bounded retransmission failure when every frame exceeds the configured buffer.
 - These are explicitly simplified experimental models: no TCP window/congestion control, switch multicast replication, RDMA loss recovery, PFC, or ECN is claimed.
+
+## 2026-12-16 — Milestone 3 opportunity prioritization
+
+- Added sequence-validated per-venue/instrument top-of-book state with mandatory snapshot recovery after a gap.
+- Added cross-venue opportunity generation constrained by displayed liquidity, fixed per-unit fees, long/short position headroom, per-order limits, stale quotes, and execution latency.
+- Added configurable fixed-point scoring with portable saturating arithmetic, saturation reporting, expiry/completion timestamps, deterministic tie-breaking, and bounded top-K heap selection.
+- Added an independent full-sort/long-double reference and 500 seeded randomized differential scenarios plus focused malformed quote, gap, recovery, staleness, position, tie, fee, latency, and saturation cases.
+- Added a JSON CPU comparison benchmark. A local Release run over 32 venues, four instruments, 200 iterations, and top-K 16 produced matching checksums; timing is environment-specific and is not a hardware claim.
+- Milestone 3 is complete under the documented simulation semantics. Opportunities are simulated signals, not claims of executable profit.

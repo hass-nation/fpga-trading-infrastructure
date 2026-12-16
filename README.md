@@ -28,6 +28,10 @@ Output links support FIFO or non-preemptive strict priority and store-and-forwar
 
 The network layer also provides strict topology configuration, source-replicated multicast, one-shot UDP, fixed-RTO stop-and-wait reliability, and credit-limited RDMA-inspired messages. These are documented experimental abstractions, not protocol-compliant TCP/RDMA implementations.
 
+## Opportunity prioritization
+
+Milestone 3 provides sequence-validated multi-venue books, fixed-point arbitrage detection, fee/liquidity/inventory/staleness/latency constraints, saturating configurable scoring, deterministic top-K ranking, an independent reference implementation, randomized differential testing, and a JSON benchmark. See `docs/opportunity_prioritization.md`. Reported opportunities are simulated and are not representations of executable trading profit.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones

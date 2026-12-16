@@ -17,7 +17,7 @@ Milestones are complete only with implementation, integration, tests, measuremen
 ## M2–M9
 
 - [ ] Discrete-event leaf-spine network simulator and analytical validation (packets, ECMP, queues, switching modes, traces, buffers, workloads, source-replicated multicast, simplified transports, strict topology configuration, counters, and analytical tests complete)
-- [ ] Multi-venue fixed-point opportunity scoring, reference and optimized CPU
+- [x] Multi-venue fixed-point opportunity scoring, independent reference and bounded-heap optimized CPU
 - [ ] Synthesizable streaming SystemVerilog scoring/top-K pipeline
 - [ ] Verilator/cocotb differential, reset and backpressure verification
 - [ ] Reproducible Yosys synthesis and resource scaling reports
@@ -25,4 +25,4 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [ ] End-to-end scenario runner and machine-readable outputs
 - [ ] Research report using reproduced measurements only
 
-Next: integrate binary exchange market data through the fabric into reconstructors, then add result export and congestion experiment scenarios.
+Next: define the FPGA streaming score contract from the completed CPU arithmetic/ranking semantics and begin RTL decoder/pipeline implementation.
