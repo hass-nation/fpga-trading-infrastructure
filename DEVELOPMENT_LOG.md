@@ -29,3 +29,10 @@
 - Analytically validated a two-link store-and-forward path: a 100-byte packet on 1 Gb/s links with 50 ns propagation and three 10 ns processing stages arrives at 1730 ns.
 - Added a synchronized same-flow microburst regression: a 250-byte uplink buffer accepts two 100-byte packets and tail-drops the third, recording 200-byte peak occupancy.
 - Limitations remain explicit: FIFO tail drop only, static ECMP, no endpoint links, multicast, cut-through, or transport feedback yet.
+
+## 2026-12-16 — Queue disciplines, cut-through, and traffic generators
+
+- Refactored links into deterministic output servers supporting FIFO and non-preemptive strict-priority selection with stable tie-breaking.
+- Added parameterized cut-through prefix delivery while retaining output occupancy through full-frame serialization; documented this as a packet-level approximation.
+- Added finite synchronized incast and periodic background generators with explicit workload parameters.
+- Regression tests cover non-preemptive priority ordering, a 64-byte cut-through prefix, unchanged store-and-forward analytical timings, and five generated packets delivered through a roomy fabric.

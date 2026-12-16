@@ -16,7 +16,7 @@ Milestones are complete only with implementation, integration, tests, measuremen
 
 ## M2–M9
 
-- [ ] Discrete-event leaf-spine network simulator and analytical validation (packets, deterministic ECMP, store-and-forward fabric, per-hop traces, finite buffers, microburst drops, counters, and analytical tests complete)
+- [ ] Discrete-event leaf-spine network simulator and analytical validation (packets, ECMP, FIFO/strict-priority queues, store-and-forward/cut-through, traces, finite buffers, microburst/incast/background traffic, counters, and analytical tests complete)
 - [ ] Multi-venue fixed-point opportunity scoring, reference and optimized CPU
 - [ ] Synthesizable streaming SystemVerilog scoring/top-K pipeline
 - [ ] Verilator/cocotb differential, reset and backpressure verification
@@ -25,4 +25,4 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [ ] End-to-end scenario runner and machine-readable outputs
 - [ ] Research report using reproduced measurements only
 
-Next: add configurable queue disciplines, cut-through mode, multicast, background/incast generators, and machine-readable topology scenarios.
+Next: add multicast, simplified UDP/TCP/RDMA transport behavior, and machine-readable topology/experiment scenarios.

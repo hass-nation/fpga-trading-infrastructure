@@ -24,6 +24,8 @@ The allocation experiment adds a bounded intrusive-node pool with a direct-addre
 
 The network simulator now includes typed packets, stable per-flow ECMP, a configurable store-and-forward leaf–spine fabric, per-hop timestamps, link/fabric counters, and deterministic microburst drops.
 
+Output links support FIFO or non-preemptive strict priority and store-and-forward or parameterized cut-through timing. Deterministic incast and finite periodic background generators support controlled congestion experiments.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
