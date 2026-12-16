@@ -22,3 +22,10 @@
 - Differentially checked 15,000 seeded limit/GTC events and cancellations against the independent reference book, including pool exhaustion.
 - Began M2 with an integer-nanosecond deterministic scheduler and unidirectional serialized link with finite byte buffering, FIFO tail drop, propagation, queue occupancy, utilization inputs, and packet/drop counters.
 - Analytically checked two 100-byte packets at 1 Gb/s plus 50 ns propagation: deliveries occur at 850 ns and 1650 ns. This is a model validation, not physical hardware measurement.
+
+## 2026-12-16 — Leaf–spine forwarding and ECMP
+
+- Added typed packets, stable flow hashing, configurable leaf/spine/host counts, directed uplinks/downlinks, switch-processing delay, per-hop traces, and aggregate delivery/drop counters.
+- Analytically validated a two-link store-and-forward path: a 100-byte packet on 1 Gb/s links with 50 ns propagation and three 10 ns processing stages arrives at 1730 ns.
+- Added a synchronized same-flow microburst regression: a 250-byte uplink buffer accepts two 100-byte packets and tail-drops the third, recording 200-byte peak occupancy.
+- Limitations remain explicit: FIFO tail drop only, static ECMP, no endpoint links, multicast, cut-through, or transport feedback yet.

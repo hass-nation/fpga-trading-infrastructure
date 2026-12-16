@@ -22,6 +22,8 @@ The market-data layer also includes CRC32-framed journals and transactional snap
 
 The allocation experiment adds a bounded intrusive-node pool with a direct-addressed tick ladder. Milestone 2 has begun with a deterministic integer-time event scheduler and analytically checked serialized finite-buffer link; see `docs/network_model.md` for exact semantics and limitations.
 
+The network simulator now includes typed packets, stable per-flow ECMP, a configurable store-and-forward leaf–spine fabric, per-hop timestamps, link/fabric counters, and deterministic microburst drops.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
