@@ -31,6 +31,12 @@ jobs:
       - run: iverilog -g2012 -Wall -s decoder_tb -o decoder_tb fpga/rtl/binary_message_decoder.sv fpga/testbench/decoder_tb.sv && vvp decoder_tb
       - run: iverilog -g2012 -Wall -s top_k_tb -o top_k_tb fpga/rtl/top_k_selector.sv fpga/testbench/top_k_tb.sv && vvp top_k_tb
       - run: |
+          g++ -std=c++20 -Itrading fpga/tools/generate_score_vectors.cpp -o generate_score_vectors
+          ./generate_score_vectors > score_vectors.txt
+          test "$(wc -l < score_vectors.txt)" -eq 512
+          iverilog -g2012 -Wall -s cpu_rtl_differential_tb -o cpu_rtl_differential_tb fpga/rtl/saturating_score_pipeline.sv fpga/testbench/cpu_rtl_differential_tb.sv
+          vvp cpu_rtl_differential_tb
+      - run: |
           yosys -p "read_verilog -sv fpga/rtl/saturating_score_pipeline.sv; hierarchy -top saturating_score_pipeline; proc; opt; check"
           yosys -p "read_verilog -sv fpga/rtl/binary_message_decoder.sv; hierarchy -top binary_message_decoder; proc; opt; check"
           yosys -p "read_verilog -sv fpga/rtl/top_k_selector.sv; hierarchy -top top_k_selector; proc; opt; check"
