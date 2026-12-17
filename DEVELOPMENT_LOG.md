@@ -52,3 +52,10 @@
 - Added an independent full-sort/long-double reference and 500 seeded randomized differential scenarios plus focused malformed quote, gap, recovery, staleness, position, tie, fee, latency, and saturation cases.
 - Added a JSON CPU comparison benchmark. A local Release run over 32 venues, four instruments, 200 iterations, and top-K 16 produced matching checksums; timing is environment-specific and is not a hardware claim.
 - Milestone 3 is complete under the documented simulation semantics. Opportunities are simulated signals, not claims of executable profit.
+
+## 2026-12-17 — Milestone 4 FPGA datapath
+
+- Added a byte-stream decoder for the C++ codec's fixed 38-byte little-endian frame, including output backpressure, field validation, and counters.
+- Added the elastic signed saturating score pipeline and a bounded parameterized top-K insertion selector with the CPU ranking tie order.
+- Icarus simulations cover 2,048 seeded scorer vectors with randomized backpressure, decoder framing/stalls/malformed fields, and top-K replacement and ties. Generic Yosys structural checks pass for each module.
+- These results establish behavioral simulation and synthesizable structure only. No device mapping, resource use, frequency, physical latency, or timing closure is claimed.

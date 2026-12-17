@@ -32,6 +32,10 @@ The network layer also provides strict topology configuration, source-replicated
 
 Milestone 3 provides sequence-validated multi-venue books, fixed-point arbitrage detection, fee/liquidity/inventory/staleness/latency constraints, saturating configurable scoring, deterministic top-K ranking, an independent reference implementation, randomized differential testing, and a JSON benchmark. See `docs/opportunity_prioritization.md`. Reported opportunities are simulated and are not representations of executable trading profit.
 
+## FPGA datapath
+
+Milestone 4 provides synthesizable SystemVerilog blocks for the 38-byte little-endian message decoder, elastic saturating opportunity scorer, and parameterized deterministic top-K selection. CI simulates each block with Icarus and runs generic Yosys structural checks. See `docs/fpga_architecture.md` and `docs/rtl_verification.md`. These checks do not establish device timing or resource utilization.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
