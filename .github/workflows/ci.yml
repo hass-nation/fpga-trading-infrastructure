@@ -28,4 +28,9 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
       - run: iverilog -g2012 -Wall -s score_pipeline_tb -o score_pipeline_tb fpga/rtl/saturating_score_pipeline.sv fpga/testbench/score_pipeline_tb.sv
       - run: vvp score_pipeline_tb
-      - run: yosys -p "read_verilog -sv fpga/rtl/saturating_score_pipeline.sv; hierarchy -top saturating_score_pipeline; proc; opt; check"
+      - run: iverilog -g2012 -Wall -s decoder_tb -o decoder_tb fpga/rtl/binary_message_decoder.sv fpga/testbench/decoder_tb.sv && vvp decoder_tb
+      - run: iverilog -g2012 -Wall -s top_k_tb -o top_k_tb fpga/rtl/top_k_selector.sv fpga/testbench/top_k_tb.sv && vvp top_k_tb
+      - run: |
+          yosys -p "read_verilog -sv fpga/rtl/saturating_score_pipeline.sv; hierarchy -top saturating_score_pipeline; proc; opt; check"
+          yosys -p "read_verilog -sv fpga/rtl/binary_message_decoder.sv; hierarchy -top binary_message_decoder; proc; opt; check"
+          yosys -p "read_verilog -sv fpga/rtl/top_k_selector.sv; hierarchy -top top_k_selector; proc; opt; check"
