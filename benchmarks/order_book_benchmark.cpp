@@ -1,10 +1,6 @@
+#include "benchmark_framework.hpp"
 #include "order_book.hpp"
 #include "reference_book.hpp"
-#include <chrono>
-#include <cstdint>
-#include <iostream>
 #include <random>
-#include <string_view>
 using namespace exchange;
-template<class BookType,class Submit>std::uint64_t run(BookType&book,Submit submit,std::size_t count){std::mt19937 rng(0x5eed1234);auto start=std::chrono::steady_clock::now();for(std::size_t i=1;i<=count;++i){Order o{I(i),I(90+rng()%21),I(1+rng()%100),I(1+rng()%32),rng()%2?Side::buy:Side::sell};submit(book,o);}return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();}
-int main(int argc,char**argv){std::size_t count=20000;if(argc==3&&std::string_view(argv[1])=="--events")count=std::stoull(argv[2]);Book fast({1,1,SelfTradePolicy::allow});ReferenceBook reference;auto fast_ns=run(fast,[](auto&b,Order o){b.submit_order(o);},count);auto reference_ns=run(reference,[](auto&b,Order o){b.submit(o);},count);std::cout<<"{\"seed\":1592594996,\"events\":"<<count<<",\"optimized_ns\":"<<fast_ns<<",\"reference_ns\":"<<reference_ns<<"}\n";}
+int main(int argc,char**argv){try{auto c=benchmark::parse(argc,argv,"--events",20000);std::uint64_t fast_checksum=0,reference_checksum=0;auto fast=benchmark::measure(c,[&](auto&sum){Book book({1,1,SelfTradePolicy::allow});std::mt19937 rng(0x5eed1234);for(std::size_t i=1;i<=c.operations;++i){Order o{I(i),I(90+rng()%21),I(1+rng()%100),I(1+rng()%32),rng()%2?Side::buy:Side::sell};auto result=book.submit_order(o);sum+=result.fills.size()+result.remaining;}},fast_checksum);auto reference=benchmark::measure(c,[&](auto&sum){ReferenceBook book;std::mt19937 rng(0x5eed1234);for(std::size_t i=1;i<=c.operations;++i){Order o{I(i),I(90+rng()%21),I(1+rng()%100),I(1+rng()%32),rng()%2?Side::buy:Side::sell};auto result=book.submit(o);sum+=result.fills.size()+result.remaining;}},reference_checksum);if(fast_checksum!=reference_checksum)return 3;std::cout<<"{\"schema\":\"benchmark-v1\",\"benchmark\":\"order_book\",\"seed\":1592594996,\"warmup\":"<<c.warmup<<",\"sample_count\":"<<c.samples<<",\"operations_per_sample\":"<<c.operations<<",\"environment\":";benchmark::metadata(std::cout);std::cout<<",\"optimized\":{\"checksum\":"<<fast_checksum<<",\"latency\":";benchmark::distribution(std::cout,fast);std::cout<<"},\"reference\":{\"checksum\":"<<reference_checksum<<",\"latency\":";benchmark::distribution(std::cout,reference);std::cout<<"}}\n";}catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 2;}}

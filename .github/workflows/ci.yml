@@ -53,3 +53,17 @@ jobs:
           name: yosys-resource-scaling
           path: yosys_resource_scaling.json
           if-no-files-found: error
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --target order_book_benchmark opportunity_benchmark
+      - run: |
+          ./build/order_book_benchmark --warmup 2 --samples 15 --events 2000 > order_book.json
+          ./build/opportunity_benchmark --warmup 2 --samples 15 --iterations 20 > opportunity.json
+          python3 benchmarks/validate_results.py order_book.json opportunity.json > benchmark_results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: benchmark_results.json
+          if-no-files-found: error
