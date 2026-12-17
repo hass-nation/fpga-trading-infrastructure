@@ -2,7 +2,7 @@ module binary_message_decoder (
   input logic clock, input logic reset_n,
   input logic byte_valid, output logic byte_ready, input logic [7:0] byte_data,
   output logic message_valid, input logic message_ready,
-  output logic [63:0] sequence, output logic [63:0] order_id,
+  output logic [63:0] output_sequence, output logic [63:0] order_id,
   output logic signed [63:0] price, output logic signed [63:0] quantity,
   output logic [31:0] instrument, output logic [7:0] message_type,
   output logic side, output logic malformed,
@@ -24,9 +24,9 @@ module binary_message_decoder (
         bytes[index]<=byte_data;
         if (index==37) begin
           index<=0; message_valid<=1;
-          sequence<=0; order_id<=0; price<=0; quantity<=0; instrument<=0;
+          output_sequence<=0; order_id<=0; price<=0; quantity<=0; instrument<=0;
           for(i=0;i<8;i=i+1) begin
-            sequence[i*8 +: 8] <= bytes[i]; order_id[i*8 +: 8] <= bytes[8+i];
+            output_sequence[i*8 +: 8] <= bytes[i]; order_id[i*8 +: 8] <= bytes[8+i];
             price[i*8 +: 8] <= bytes[16+i]; quantity[i*8 +: 8] <= bytes[24+i];
           end
           instrument[7:0]<=bytes[32]; instrument[15:8]<=bytes[33];
