@@ -10,7 +10,7 @@ def signed(value):
 
 def vectors():
     rows=[]
-    for line in (Path.cwd()/"score_vectors.txt").read_text().splitlines():
+    for line in (Path(__file__).resolve().parents[2]/"score_vectors.txt").read_text().splitlines():
         fields=line.split()
         rows.append(([int(x,16) for x in fields[1:13]],signed(int(fields[13],16)),int(fields[14]),[int(x,16) for x in fields[15:18]]))
     assert len(rows)==512
