@@ -42,3 +42,13 @@ jobs:
           yosys -p "read_verilog -sv fpga/rtl/saturating_score_pipeline.sv; hierarchy -top saturating_score_pipeline; proc; opt; check"
           yosys -p "read_verilog -sv fpga/rtl/binary_message_decoder.sv; hierarchy -top binary_message_decoder; proc; opt; check"
           yosys -p "read_verilog -sv fpga/rtl/top_k_selector.sv; hierarchy -top top_k_selector; proc; opt; check"
+      - run: |
+          python3 fpga/tools/yosys_resource_scaling.py --output yosys_resource_scaling.json
+          python3 fpga/tools/yosys_resource_scaling.py --output yosys_resource_scaling_repeat.json
+          diff -u yosys_resource_scaling.json yosys_resource_scaling_repeat.json
+          python3 -m json.tool yosys_resource_scaling.json >/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yosys-resource-scaling
+          path: yosys_resource_scaling.json
+          if-no-files-found: error
