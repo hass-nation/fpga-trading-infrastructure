@@ -19,10 +19,10 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [ ] Discrete-event leaf-spine network simulator and analytical validation (packets, ECMP, queues, switching modes, traces, buffers, workloads, source-replicated multicast, simplified transports, strict topology configuration, counters, and analytical tests complete)
 - [x] Multi-venue fixed-point opportunity scoring, independent reference and bounded-heap optimized CPU
 - [x] Synthesizable streaming SystemVerilog decoder, saturating scoring pipeline, and deterministic parameterized top-K selector
-- [ ] Verilator/cocotb differential, reset and backpressure verification
+- [x] Verilator/cocotb CPU/RTL differential, in-flight reset and randomized backpressure verification
 - [ ] Reproducible Yosys synthesis and resource scaling reports
 - [ ] Benchmark/profiling framework with percentiles and environment metadata
 - [ ] End-to-end scenario runner and machine-readable outputs
 - [ ] Research report using reproduced measurements only
 
-Next: build generated CPU/RTL differential vectors with reset and backpressure injection, then record reproducible parameterized Yosys resource scaling.
+Next: record reproducible parameterized Yosys resource scaling with machine-readable reports and explicit generic-cell limitations.

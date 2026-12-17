@@ -59,3 +59,11 @@
 - Added the elastic signed saturating score pipeline and a bounded parameterized top-K insertion selector with the CPU ranking tie order.
 - Icarus simulations cover 2,048 seeded scorer vectors with randomized backpressure, decoder framing/stalls/malformed fields, and top-K replacement and ties. Generic Yosys structural checks pass for each module.
 - These results establish behavioral simulation and synthesizable structure only. No device mapping, resource use, frequency, physical latency, or timing closure is claimed.
+
+## 2026-12-17 — Milestone 5 CPU/RTL differential verification
+
+- Added a C++ generator using production `trading::Arithmetic` to emit 512 deterministic 64-bit score vectors, including signed saturation boundaries.
+- Added Icarus and Verilator/cocotb consumers that compare scores, saturation flags, payload fields, and IDs under deterministic randomized backpressure.
+- Both harnesses verify asynchronous reset flushes an accepted in-flight transaction. The cocotb runner explicitly parses test XML so a failed cocotb regression fails CI.
+- Reproduced CI evidence: all 512 vectors passed, Icarus observed 95 stall cycles and three saturated outputs, and cocotb reported one pass with zero failures.
+- This is seeded simulation coverage, not formal equivalence, CDC analysis, device mapping, or physical timing validation.

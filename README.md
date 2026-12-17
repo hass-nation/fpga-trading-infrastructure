@@ -36,6 +36,8 @@ Milestone 3 provides sequence-validated multi-venue books, fixed-point arbitrage
 
 Milestone 4 provides synthesizable SystemVerilog blocks for the 38-byte little-endian message decoder, elastic saturating opportunity scorer, and parameterized deterministic top-K selection. CI simulates each block with Icarus and runs generic Yosys structural checks. See `docs/fpga_architecture.md` and `docs/rtl_verification.md`. These checks do not establish device timing or resource utilization.
 
+Milestone 5 adds generated 64-bit CPU/RTL scoring vectors consumed by independent Icarus and Verilator/cocotb harnesses with saturation cases, randomized backpressure, metadata checks, and an in-flight asynchronous-reset flush test.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
