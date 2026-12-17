@@ -74,3 +74,10 @@
 - The flow records tool version, source hashes, parameters, generic cell types, wires, and memory/process counts as deterministic JSON; CI repeats the sweep and checks the committed baseline.
 - Reproduced generic cell totals were 16,646/55,413/200,103 for scorer widths 16/32/64, 5,140/9,426/17,708 for K=2/4/8, and 1,665 for the decoder.
 - These are technology-independent expanded Boolean/storage cells, not LUT, flip-flop, DSP, BRAM, timing, power, or physical latency measurements.
+
+## 2026-12-17 — Milestone 7 benchmark and profiling framework
+
+- Added a shared steady-clock harness with configurable warm-up, repeated samples, raw durations, nearest-rank p50/p90/p99, min/max/mean, checksums, and compiler/OS/thread/commit metadata.
+- Reworked the order-book and opportunity benchmarks to reconstruct isolated workloads, reject optimized/reference checksum mismatches, and emit the versioned `benchmark-v1` JSON schema.
+- CI runs bounded Release profiles, validates schemas and percentile ordering, and publishes a combined artifact. The reproduced 15-sample result is checked in with raw values.
+- Hosted-runner batches are environment-specific and do not establish production latency, throughput, hardware performance, or statistical confidence beyond the recorded samples.

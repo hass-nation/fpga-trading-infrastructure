@@ -1,0 +1,19 @@
+{
+  "schema": "benchmark-suite-v1",
+  "results": [
+    {
+      "schema": "benchmark-v1", "benchmark": "order_book", "seed": 1592594996,
+      "warmup": 2, "sample_count": 15, "operations_per_sample": 2000,
+      "environment": {"ci": true, "clock": "steady_clock", "compiler": "gcc-15.2.0", "cplusplus": 202002, "git_sha": "52ba1f63fa990e88e93ecb6ebdd453b3eb1bbe7b", "hardware_threads": 4, "os": "linux"},
+      "optimized": {"checksum": 928980, "latency": {"unit": "ns", "min": 314002, "p50": 324322, "p90": 337255, "p99": 345251, "max": 345251, "mean": 324698, "samples": [337255,327788,345251,331975,324332,330683,319452,321646,326606,319141,316436,324322,315765,315815,314002]}},
+      "reference": {"checksum": 928980, "latency": {"unit": "ns", "min": 1204200, "p50": 1209439, "p90": 1222133, "p99": 1243042, "max": 1243042, "mean": 1212970.0, "samples": [1215100,1212575,1243042,1222133,1213507,1209439,1205372,1216022,1206163,1207997,1204390,1220170,1206053,1208457,1204200]}}
+    },
+    {
+      "schema": "benchmark-v1", "benchmark": "opportunity_prioritization",
+      "warmup": 2, "sample_count": 15, "operations_per_sample": 20, "venues": 32, "instruments": 4, "top_k": 16,
+      "environment": {"ci": true, "clock": "steady_clock", "compiler": "gcc-15.2.0", "cplusplus": 202002, "git_sha": "52ba1f63fa990e88e93ecb6ebdd453b3eb1bbe7b", "hardware_threads": 4, "os": "linux"},
+      "optimized": {"checksum": 483000, "latency": {"unit": "ns", "min": 4096399, "p50": 4136375, "p90": 4306204, "p99": 4460096, "max": 4460096, "mean": 4167820.0, "samples": [4139471,4166471,4148127,4096399,4306204,4104666,4189445,4132678,4136375,4125204,4135083,4122328,4137438,4117250,4460096]}},
+      "reference": {"checksum": 483000, "latency": {"unit": "ns", "min": 4090859, "p50": 4135594, "p90": 4207760, "p99": 4508436, "max": 4508436, "mean": 4159640.0, "samples": [4150793,4508436,4207760,4135594,4103734,4137748,4104485,4202369,4120525,4110457,4152145,4098333,4090859,4175569,4095819]}}
+    }
+  ]
+}

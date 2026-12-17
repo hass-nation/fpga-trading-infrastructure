@@ -40,6 +40,8 @@ Milestone 5 adds generated 64-bit CPU/RTL scoring vectors consumed by independen
 
 Milestone 6 adds a reproducible Yosys generic-cell scaling sweep for scorer widths, top-K capacities, and the decoder. The checked machine-readable report and limitations are documented in `docs/yosys_resource_scaling.md`; these are not device utilization or timing results.
 
+Milestone 7 provides a shared CPU profiling harness with warm-up, raw sample distributions, p50/p90/p99, correctness checksums, and environment metadata. CI publishes validated JSON; the reproduced baseline and limitations are in `docs/benchmark_methodology.md`.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones

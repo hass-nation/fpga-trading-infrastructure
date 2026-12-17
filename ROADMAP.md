@@ -21,8 +21,8 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [x] Synthesizable streaming SystemVerilog decoder, saturating scoring pipeline, and deterministic parameterized top-K selector
 - [x] Verilator/cocotb CPU/RTL differential, in-flight reset and randomized backpressure verification
 - [x] Reproducible Yosys generic synthesis and parameterized resource-scaling reports
-- [ ] Benchmark/profiling framework with percentiles and environment metadata
+- [x] Benchmark/profiling framework with warm-up, raw samples, percentiles, checksums, and environment metadata
 - [ ] End-to-end scenario runner and machine-readable outputs
 - [ ] Research report using reproduced measurements only
 
-Next: add a benchmark/profiling framework with warm-up, percentile distributions, environment metadata, and machine-readable outputs.
+Next: add an end-to-end scenario runner that composes market data, network effects, prioritization, and machine-readable outputs.
