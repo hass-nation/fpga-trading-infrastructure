@@ -67,3 +67,10 @@
 - Both harnesses verify asynchronous reset flushes an accepted in-flight transaction. The cocotb runner explicitly parses test XML so a failed cocotb regression fails CI.
 - Reproduced CI evidence: all 512 vectors passed, Icarus observed 95 stall cycles and three saturated outputs, and cocotb reported one pass with zero failures.
 - This is seeded simulation coverage, not formal equivalence, CDC analysis, device mapping, or physical timing validation.
+
+## 2026-12-17 — Milestone 6 reproducible generic synthesis scaling
+
+- Added a seven-configuration Yosys sweep covering scorer widths 16/32/64, top-K capacities 2/4/8, and the decoder.
+- The flow records tool version, source hashes, parameters, generic cell types, wires, and memory/process counts as deterministic JSON; CI repeats the sweep and checks the committed baseline.
+- Reproduced generic cell totals were 16,646/55,413/200,103 for scorer widths 16/32/64, 5,140/9,426/17,708 for K=2/4/8, and 1,665 for the decoder.
+- These are technology-independent expanded Boolean/storage cells, not LUT, flip-flop, DSP, BRAM, timing, power, or physical latency measurements.

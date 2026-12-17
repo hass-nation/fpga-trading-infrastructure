@@ -46,6 +46,7 @@ jobs:
           python3 fpga/tools/yosys_resource_scaling.py --output yosys_resource_scaling.json
           python3 fpga/tools/yosys_resource_scaling.py --output yosys_resource_scaling_repeat.json
           diff -u yosys_resource_scaling.json yosys_resource_scaling_repeat.json
+          python3 -c "import json; assert json.load(open('fpga/reports/yosys_resource_scaling.json')) == json.load(open('yosys_resource_scaling.json'))"
           python3 -m json.tool yosys_resource_scaling.json >/dev/null
       - uses: actions/upload-artifact@v4
         with:

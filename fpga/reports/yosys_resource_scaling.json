@@ -1,0 +1,20 @@
+{
+  "configurations": [
+    {"name":"score_w16","parameters":{"ID_WIDTH":16,"WIDTH":16},"source":"fpga/rtl/saturating_score_pipeline.sv","source_sha256":"e5d64aa8c18f4537b7a330393e363d1ebaeb5eea40491d62d7b40c40e8faefd6","statistics":{"cells":16646,"cells_by_type":{"$_AND_":7857,"$_DFFE_PN0P_":258,"$_DFFE_PP_":337,"$_DFF_PN0_":64,"$_MUX_":412,"$_NOT_":489,"$_OR_":2523,"$_SDFFCE_PN0P_":1,"$_SDFFCE_PN1P_":15,"$_XOR_":4690},"memories":0,"memory_bits":0,"processes":0,"public_wire_bits":2512,"public_wires":130,"wire_bits":30180,"wires":2907},"top":"saturating_score_pipeline"},
+    {"name":"score_w32","parameters":{"ID_WIDTH":16,"WIDTH":32},"source":"fpga/rtl/saturating_score_pipeline.sv","source_sha256":"e5d64aa8c18f4537b7a330393e363d1ebaeb5eea40491d62d7b40c40e8faefd6","statistics":{"cells":55413,"cells_by_type":{"$_AND_":26826,"$_DFFE_PN0P_":258,"$_DFFE_PP_":577,"$_DFF_PN0_":64,"$_MUX_":812,"$_NOT_":985,"$_OR_":9004,"$_SDFFCE_PN0P_":1,"$_SDFFCE_PN1P_":31,"$_XOR_":16855},"memories":0,"memory_bits":0,"processes":0,"public_wire_bits":4544,"public_wires":130,"wire_bits":101947,"wires":5583},"top":"saturating_score_pipeline"},
+    {"name":"score_w64","parameters":{"ID_WIDTH":16,"WIDTH":64},"source":"fpga/rtl/saturating_score_pipeline.sv","source_sha256":"e5d64aa8c18f4537b7a330393e363d1ebaeb5eea40491d62d7b40c40e8faefd6","statistics":{"cells":200103,"cells_by_type":{"$_AND_":98159,"$_DFFE_PN0P_":258,"$_DFFE_PP_":1057,"$_DFF_PN0_":64,"$_MUX_":1612,"$_NOT_":1977,"$_OR_":33227,"$_SDFFCE_PN0P_":1,"$_SDFFCE_PN1P_":63,"$_XOR_":63685},"memories":0,"memory_bits":0,"processes":0,"public_wire_bits":8608,"public_wires":130,"wire_bits":374700,"wires":11117},"top":"saturating_score_pipeline"},
+    {"name":"topk_k2","parameters":{"ID_WIDTH":16,"K":2,"WIDTH":32},"source":"fpga/rtl/top_k_selector.sv","source_sha256":"6e4ba08aefdda41ae77120da97d76bbc066411024b664a49e6adfeb104979e23","statistics":{"cells":5140,"cells_by_type":{"$_AND_":1583,"$_DFFE_PN0P_":160,"$_DFFE_PP_":288,"$_MUX_":1150,"$_NOT_":374,"$_OR_":818,"$_XOR_":767},"memories":0,"memory_bits":0,"processes":0,"public_wire_bits":1321,"public_wires":59,"wire_bits":6789,"wires":1196},"top":"top_k_selector"},
+    {"name":"topk_k4","parameters":{"ID_WIDTH":16,"K":4,"WIDTH":32},"source":"fpga/rtl/top_k_selector.sv","source_sha256":"6e4ba08aefdda41ae77120da97d76bbc066411024b664a49e6adfeb104979e23","statistics":{"cells":9426,"cells_by_type":{"$_AND_":2771,"$_DFFE_PN0P_":160,"$_DFFE_PP_":576,"$_MUX_":2076,"$_NOT_":687,"$_OR_":1750,"$_XOR_":1406},"memories":0,"memory_bits":0,"processes":0,"public_wire_bits":2187,"public_wires":95,"wire_bits":12361,"wires":2267},"top":"top_k_selector"},
+    {"name":"topk_k8","parameters":{"ID_WIDTH":16,"K":8,"WIDTH":32},"source":"fpga/rtl/top_k_selector.sv","source_sha256":"6e4ba08aefdda41ae77120da97d76bbc066411024b664a49e6adfeb104979e23","statistics":{"cells":17708,"cells_by_type":{"$_AND_":5150,"$_DFFE_PN0P_":160,"$_DFFE_PP_":1152,"$_MUX_":3640,"$_NOT_":1304,"$_OR_":3619,"$_XOR_":2683},"memories":0,"memory_bits":0,"processes":0,"public_wire_bits":3917,"public_wires":167,"wire_bits":23092,"wires":4249},"top":"top_k_selector"},
+    {"name":"decoder","parameters":{},"source":"fpga/rtl/binary_message_decoder.sv","source_sha256":"a0fd453ad7cfd515b42e4b3f04a6393711111e71d6ce667ef908d50e997ceda2","statistics":{"cells":1665,"cells_by_type":{"$_AND_":418,"$_DFFE_PN0P_":198,"$_DFFE_PP_":594,"$_DFF_PN0_":1,"$_MUX_":9,"$_NOT_":69,"$_OR_":182,"$_XOR_":194},"memories":0,"memory_bits":0,"processes":0,"public_wire_bits":806,"public_wires":56,"wire_bits":2276,"wires":435},"top":"binary_message_decoder"}
+  ],
+  "device": null,
+  "flow": "read_verilog; chparam; hierarchy; proc; opt; memory_map; techmap; opt; check; stat -json",
+  "limitations": [
+    "Generic Yosys cells are not FPGA LUT, flip-flop, DSP, or BRAM utilization.",
+    "No technology mapping, placement, routing, clock constraint, power, or timing analysis is performed.",
+    "Counts compare elaborated parameterizations only and are tool-version dependent."
+  ],
+  "schema": "fpga-resource-scaling-v1",
+  "tool": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+}

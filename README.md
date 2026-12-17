@@ -38,6 +38,8 @@ Milestone 4 provides synthesizable SystemVerilog blocks for the 38-byte little-e
 
 Milestone 5 adds generated 64-bit CPU/RTL scoring vectors consumed by independent Icarus and Verilator/cocotb harnesses with saturation cases, randomized backpressure, metadata checks, and an in-flight asynchronous-reset flush test.
 
+Milestone 6 adds a reproducible Yosys generic-cell scaling sweep for scorer widths, top-K capacities, and the decoder. The checked machine-readable report and limitations are documented in `docs/yosys_resource_scaling.md`; these are not device utilization or timing results.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones

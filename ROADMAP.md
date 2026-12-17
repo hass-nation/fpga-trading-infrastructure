@@ -20,9 +20,9 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [x] Multi-venue fixed-point opportunity scoring, independent reference and bounded-heap optimized CPU
 - [x] Synthesizable streaming SystemVerilog decoder, saturating scoring pipeline, and deterministic parameterized top-K selector
 - [x] Verilator/cocotb CPU/RTL differential, in-flight reset and randomized backpressure verification
-- [ ] Reproducible Yosys synthesis and resource scaling reports
+- [x] Reproducible Yosys generic synthesis and parameterized resource-scaling reports
 - [ ] Benchmark/profiling framework with percentiles and environment metadata
 - [ ] End-to-end scenario runner and machine-readable outputs
 - [ ] Research report using reproduced measurements only
 
-Next: record reproducible parameterized Yosys resource scaling with machine-readable reports and explicit generic-cell limitations.
+Next: add a benchmark/profiling framework with warm-up, percentile distributions, environment metadata, and machine-readable outputs.
