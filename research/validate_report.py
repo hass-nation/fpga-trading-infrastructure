@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+import json
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT = ROOT / "research" / "technical_report.md"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def main():
+    text = REPORT.read_text(encoding="utf-8")
+    required_sections = [
+        "## Abstract", "## Research questions", "## Related work",
+        "## System architecture", "## Exchange and market data",
+        "## Network simulation methodology", "## FPGA accelerator",
+        "## Verification methodology", "## Experimental design",
+        "## Results", "## Architectural trade-offs", "## Limitations",
+        "## Future research", "## References",
+    ]
+    for section in required_sections:
+        require(section in text, f"missing section: {section}")
+
+    benchmarks = json.loads((ROOT / "benchmarks/reports/ci_baseline.json").read_text())
+    resources = json.loads((ROOT / "fpga/reports/yosys_resource_scaling.json").read_text())
+    scenario = json.loads((ROOT / "scenario/reports/ci_baseline.json").read_text())
+    for result in benchmarks["results"]:
+        for implementation in ("optimized", "reference"):
+            p50 = result[implementation]["latency"]["p50"]
+            require(f"{p50:,}" in text, f"report omits benchmark p50 {p50}")
+    for configuration in resources["configurations"]:
+        cells = configuration["statistics"]["cells"]
+        require(f"{cells:,}" in text, f"report omits cell count {cells}")
+    require(str(scenario["simulation_end_ns"]) in text, "report omits scenario end time")
+    require(str(scenario["fabric"]["delivered"]) in text, "report omits delivered count")
+    require("No measured answer" in text, "report must identify unanswered questions")
+    require(text.count("https://") >= 7, "too few primary-source links")
+    print("research report validated against checked evidence")
+
+
+if __name__ == "__main__":
+    main()

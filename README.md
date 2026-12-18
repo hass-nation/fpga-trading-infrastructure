@@ -44,6 +44,8 @@ Milestone 7 provides a shared CPU profiling harness with warm-up, raw sample dis
 
 Milestone 8 composes the binary market-data codec and sequencing, leaf–spine delivery, venue books, and CPU opportunity ranking in a deterministic scenario. CI validates and publishes its versioned JSON output; see `docs/end_to_end_scenario.md`.
 
+Milestone 9 consolidates architecture, verification, reproduced measurements, research questions, limitations, and primary references in `research/technical_report.md`. A validator binds its quantitative tables to the checked benchmark, synthesis, and scenario evidence.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones

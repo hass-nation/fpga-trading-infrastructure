@@ -88,3 +88,10 @@
 - Added versioned JSON containing fabric and decoder counters, source/arrival timestamps, reconstructed books, and fully ranked opportunity fields. Built-in assertions and an independent Python artifact validator lock the core integration invariants.
 - CI builds the isolated runner, validates its output, and publishes the machine-readable report as an artifact.
 - The fixed single-instrument, lossless scenario does not model recovery, execution, position feedback, live protocols, synchronized clocks, or an FPGA datapath. Its integer scores and profits are simulated outputs only.
+
+## 2026-12-18 — Milestone 9 research report
+
+- Added a professional technical report covering motivation, related primary work, architecture, exchange/network/FPGA design, verification, experimental boundaries, reproduced results, trade-offs, limitations, and prioritized future experiments.
+- Bound every reported CPU p50, generic synthesis cell count, and integrated-scenario headline to checked JSON through an automated report validator.
+- Checked in the deterministic scenario baseline and made CI compare regenerated output semantically before publishing it.
+- The report explicitly records that congestion effects, stage attribution, precision sensitivity, hardware acceleration advantage, topology tail latency, target timing, and real profitability are not established by current evidence.

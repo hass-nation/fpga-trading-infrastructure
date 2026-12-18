@@ -23,6 +23,6 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [x] Reproducible Yosys generic synthesis and parameterized resource-scaling reports
 - [x] Benchmark/profiling framework with warm-up, raw samples, percentiles, checksums, and environment metadata
 - [x] End-to-end scenario runner and machine-readable outputs
-- [ ] Research report using reproduced measurements only
+- [x] Research report using reproduced measurements only
 
-Next: write the research report from checked-in and CI-reproduced measurements, preserving explicit limitations and avoiding unsupported hardware claims.
+Next: deepen the platform with controlled congestion/opportunity experiments, stage-level latency attribution, fixed-point ranking-sensitivity analysis, and target-specific FPGA implementation where supported.

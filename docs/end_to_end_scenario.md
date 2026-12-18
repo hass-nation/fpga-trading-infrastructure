@@ -15,7 +15,7 @@ cmake --build build --target end_to_end_scenario
 python3 scenario/validate_output.py end_to_end.json
 ```
 
-The built-in verification checks packet and decoder counts, feed sequence state, positive modeled delivery latency, valid reconstructed books, opportunity count, and deterministic best-ranked venue pair. The Python validator independently parses the artifact and checks its schema and core invariants. CI publishes the report as `end-to-end-scenario`.
+The built-in verification checks packet and decoder counts, feed sequence state, positive modeled delivery latency, valid reconstructed books, opportunity count, and deterministic best-ranked venue pair. The Python validator independently parses the artifact and checks its schema and core invariants. CI compares it semantically with `scenario/reports/ci_baseline.json` and publishes the report as `end-to-end-scenario`.
 
 Source timestamps are retained when packets arrive, so the scorer sees quote age caused by the simulated schedule and network. In this scenario the age and execution-latency penalties intentionally make the highest raw-spread pair rank below fresher alternatives. This is useful integration evidence, not a claim that these weights are suitable for trading.
 
