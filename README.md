@@ -42,6 +42,8 @@ Milestone 6 adds a reproducible Yosys generic-cell scaling sweep for scorer widt
 
 Milestone 7 provides a shared CPU profiling harness with warm-up, raw sample distributions, p50/p90/p99, correctness checksums, and environment metadata. CI publishes validated JSON; the reproduced baseline and limitations are in `docs/benchmark_methodology.md`.
 
+Milestone 8 composes the binary market-data codec and sequencing, leaf–spine delivery, venue books, and CPU opportunity ranking in a deterministic scenario. CI validates and publishes its versioned JSON output; see `docs/end_to_end_scenario.md`.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones

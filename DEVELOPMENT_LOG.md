@@ -81,3 +81,10 @@
 - Reworked the order-book and opportunity benchmarks to reconstruct isolated workloads, reject optimized/reference checksum mismatches, and emit the versioned `benchmark-v1` JSON schema.
 - CI runs bounded Release profiles, validates schemas and percentile ordering, and publishes a combined artifact. The reproduced 15-sample result is checked in with raw values.
 - Hosted-runner batches are environment-specific and do not establish production latency, throughput, hardware performance, or statistical confidence beyond the recorded samples.
+
+## 2026-12-18 — Milestone 8 end-to-end scenario
+
+- Added a deterministic runner that sends six real encoded market-data messages through the leaf–spine model, sequence-validates them, reconstructs three venue books, and ranks the resulting cross-venue opportunities with the production CPU prioritizer.
+- Added versioned JSON containing fabric and decoder counters, source/arrival timestamps, reconstructed books, and fully ranked opportunity fields. Built-in assertions and an independent Python artifact validator lock the core integration invariants.
+- CI builds the isolated runner, validates its output, and publishes the machine-readable report as an artifact.
+- The fixed single-instrument, lossless scenario does not model recovery, execution, position feedback, live protocols, synchronized clocks, or an FPGA datapath. Its integer scores and profits are simulated outputs only.

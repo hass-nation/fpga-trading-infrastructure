@@ -22,7 +22,7 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [x] Verilator/cocotb CPU/RTL differential, in-flight reset and randomized backpressure verification
 - [x] Reproducible Yosys generic synthesis and parameterized resource-scaling reports
 - [x] Benchmark/profiling framework with warm-up, raw samples, percentiles, checksums, and environment metadata
-- [ ] End-to-end scenario runner and machine-readable outputs
+- [x] End-to-end scenario runner and machine-readable outputs
 - [ ] Research report using reproduced measurements only
 
-Next: add an end-to-end scenario runner that composes market data, network effects, prioritization, and machine-readable outputs.
+Next: write the research report from checked-in and CI-reproduced measurements, preserving explicit limitations and avoiding unsupported hardware claims.
