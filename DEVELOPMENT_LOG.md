@@ -123,3 +123,10 @@
 - Seed 1 routed with 3,059 logic cells, 163 flip-flops, 28 18×18 multipliers, no block RAM, and 36 I/O cells. It met the declared 5 MHz constraint with a nextpnr estimate of 12.868 MHz.
 - A preliminary 50 MHz constraint failed, exposing the entire score expression as one long combinational stage. Further arithmetic pipelining is required rather than presenting the elastic input/output registers as a high-frequency pipeline.
 - CI regenerates and validates a versioned report. The result is open-tool estimation for an unconstrained implementation harness, not vendor sign-off, a board test, power analysis, or measured hardware latency.
+
+## 2026-12-20 — Elastic arithmetic pipeline comparison
+
+- Added a six-register scorer that preserves the production operation order and saturation flags while propagating readiness independently through every occupied stage.
+- The same 512 CPU-generated vectors pass both architectures under deterministic randomized backpressure, including reset flushing and three saturation cases.
+- On the seed-1 ECP5-85 open flow, the deeper pipeline raised the nextpnr estimate from 12.868 to 38.258 MHz (2.97×), retained initiation interval one, and increased latency from two to six cycles and flip-flops from 163 to 643. Logic cells fell from 3,059 to 2,820; both use 28 multipliers.
+- The pipelined design met 30 MHz but failed 50 MHz. Results remain unconstrained-wrapper, single-seed tool estimates rather than vendor sign-off or physical measurements.

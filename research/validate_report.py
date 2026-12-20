@@ -47,9 +47,10 @@ def main():
         require(f'{stage["p99"]:,}' in text, "report omits stage p99")
     for configuration in precision["configurations"]:
         require(f'{configuration["pairwise_concordance"]:.6f}' in text, "report omits ranking concordance")
-    require(f'{ecp5["implementation"]["achieved_mhz"]:.3f}' in text, "report omits ECP5 timing estimate")
-    for resource in ecp5["resources"].values():
-        require(f'{resource["used"]:,}' in text, "report omits ECP5 resource usage")
+    for configuration in ecp5["configurations"]:
+        require(f'{configuration["implementation"]["achieved_mhz"]:.3f}' in text, "report omits ECP5 timing estimate")
+        for resource in configuration["resources"].values():
+            require(f'{resource["used"]:,}' in text, "report omits ECP5 resource usage")
     require("No measured answer" in text, "report must identify unanswered questions")
     require(text.count("https://") >= 7, "too few primary-source links")
     print("research report validated against checked evidence")

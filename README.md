@@ -52,9 +52,9 @@ Stage attribution derives per-interval simulated-time distributions from actual 
 
 The fixed-point sensitivity experiment compares the scorer's 16/32/64-bit stage-saturating arithmetic with an unsaturated 128-bit oracle and measures ranking disagreement; see `docs/fixed_point_sensitivity.md`.
 
-A named-device flow maps the 32-bit dynamic-weight scorer to an ECP5-85 with Yosys and nextpnr, records actual routed utilization and a tool-estimated timing result, and explicitly separates it from hardware measurement; see `docs/ecp5_place_route.md`.
+A named-device flow compares the original two-register scorer with a six-register elastic arithmetic pipeline on an ECP5-85. Both are CPU-differentially verified; routed timing and resource estimates remain explicitly separate from hardware measurement. See `docs/ecp5_place_route.md`.
 
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
-Pipeline the scoring arithmetic to address the routed critical path, then compare alternative queue/topology tail behavior. No physical FPGA performance claims are made without device measurements.
+Run a factorial queue/topology tail-latency experiment, then investigate further pipelined reduction and selector architectures. No physical FPGA performance claims are made without device measurements.

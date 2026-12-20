@@ -33,5 +33,6 @@ Next: deepen the platform with controlled congestion/opportunity experiments, st
 - [x] Stage-level end-to-end latency attribution
 - [x] Fixed-point width and ranking-sensitivity analysis against a wider exact oracle
 - [x] Target-specific ECP5-85 synthesis, place-and-route, resource, and timing estimate
+- [x] Six-register elastic scoring pipeline with CPU differential and routed architecture comparison
 
-Next: pipeline scorer arithmetic across elastic stages and compare routed timing/resource/cycle trade-offs, then deepen topology/queue-management tail-latency experiments.
+Next: deepen topology and queue-management tail-latency experiments across a factorial workload.
