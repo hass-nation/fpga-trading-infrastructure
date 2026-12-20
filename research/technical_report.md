@@ -2,7 +2,7 @@
 
 ## Abstract
 
-This work develops a deterministic research platform spanning a C++20 exchange, binary market data, a discrete-event leaf–spine fabric, multi-venue opportunity prioritization, and synthesizable SystemVerilog. Its purpose is to study architecture and verification—not to claim live-trading profitability or physical FPGA performance. The exchange is checked against an independent matcher over 50,000 seeded events. CPU and RTL scoring share defined signed saturating arithmetic and are compared over 512 generated vectors under randomized backpressure and reset. A generic Yosys sweep measures elaborated logic scaling, while a reproducible CPU harness retains raw timing samples and environment metadata. On one four-thread Linux CI runner, the optimized book processed a 2,000-event batch at 324,322 ns p50 versus 1,209,439 ns for the linear oracle. The two opportunity implementations were effectively tied for the tested 20-ranking batch. Generic synthesis grew from 16,646 to 200,103 cells between 16- and 64-bit scorers, but these are neither FPGA resources nor timing results. The end-to-end scenario delivered six encoded updates, reconstructed three books, and ranked three opportunities at simulated time 1650 ns. The evidence establishes functional integration and reproducibility; congestion sensitivity, device timing, and hardware speedup remain open experiments.
+This work develops a deterministic research platform spanning a C++20 exchange, binary market data, a discrete-event leaf–spine fabric, multi-venue opportunity prioritization, and synthesizable SystemVerilog. Its purpose is to study architecture and verification—not to claim live-trading profitability or physical FPGA performance. The exchange is checked against an independent matcher over 50,000 seeded events. CPU and RTL scoring share defined signed saturating arithmetic and are compared over 512 generated vectors under randomized backpressure and reset. A generic Yosys sweep measures elaborated logic scaling, while a reproducible CPU harness retains raw timing samples and environment metadata. On one four-thread Linux CI runner, the optimized book processed a 2,000-event batch at 324,322 ns p50 versus 1,209,439 ns for the linear oracle. The two opportunity implementations were effectively tied for the tested 20-ranking batch. Generic synthesis grew from 16,646 to 200,103 cells between 16- and 64-bit scorers, but these are neither FPGA resources nor timing results. The end-to-end scenario delivered six encoded updates, reconstructed three books, and ranked three opportunities at simulated time 1650 ns. Controlled experiments now cover congestion mechanisms, stage attribution, and integer-width ranking sensitivity; device timing, hardware speedup, and broad workload generalization remain open.
 
 ## Research questions
 
@@ -11,7 +11,7 @@ This work develops a deterministic research platform spanning a C++20 exchange, 
 | How does data-centre congestion affect detection? | A controlled three-regime simulation compares baseline, lossless queueing, and finite-buffer overload. | In this fixed model, queueing raised quote p99 from 2,158 to 11,486 ns and made all three baseline opportunities stale; overload left one valid book and no opportunity. Broader workload sensitivity remains unmeasured. |
 | Which stages dominate end-to-end latency? | Six packets are attributed across fabric trace intervals and synchronization wait in one lossless scenario. | The largest p99 modeled intervals are destination-to-decision wait (912 ns), spine-to-egress (772 ns), and ingress-to-spine (658 ns). Software callbacks consume zero simulated time, so CPU-stage dominance remains unanswered. |
 | How does pipeline architecture affect throughput and cycle latency? | Elastic scorer behavior is simulated; alternative pipelines are not implemented. | **No measured answer.** RTL correctness does not establish clock rate, initiation interval on a device, or comparative architecture performance. |
-| How do precision choices affect ranking? | Saturation boundaries are differentially checked; generic cells are swept across widths. | Correctness at the implemented width is supported. Ranking sensitivity under quantization is **not yet measured**. |
+| How do precision choices affect ranking? | 256 seeded 32-candidate batches compare 16/32/64-bit stage-saturating arithmetic with an unsaturated signed 128-bit oracle. | On this stress workload, pairwise concordance is 0.499661/0.998519/1.000000 and saturation is 100%/5.15%/0%; workload-specific range analysis remains necessary. |
 | When does acceleration provide an advantage? | CPU batches and RTL cycles use different boundaries and platforms. | **No measured answer.** A common workload on target hardware is required. |
 | How do topology and queue management affect tail latency? | FIFO/strict priority, store-and-forward/cut-through, and analytical cases are tested. | Semantics are validated, but no factorial tail-latency experiment has been run. |
 
@@ -121,12 +121,22 @@ The lossless comparison shows the modeled mechanism requested by the first resea
 
 The fixed scenario's largest p99 interval is synchronization after a packet reaches the destination, followed by the combined spine-processing/downlink interval. Venue books become ready at 1,346, 1,142, and 1,650 simulated ns. Decode, book update, and ranking do not advance the event clock; reporting them as zero describes model semantics, not physical or CPU latency. Stage percentiles are not additive because ranks can select different packets.
 
+### Fixed-point ranking sensitivity
+
+| Width | Top-1 agreement | Top-5 overlap | Pairwise concordance | Saturation rate |
+|---:|---:|---:|---:|---:|
+| 16 | 0.050781 | 0.153906 | 0.499661 | 1.000000 |
+| 32 | 1.000000 | 1.000000 | 0.998519 | 0.051514 |
+| 64 | 1.000000 | 1.000000 | 1.000000 | 0.000000 |
+
+The deterministic synthetic workload stresses the production scorer's operation order. Sixteen-bit saturation destroys useful ordering; 32-bit saturation perturbs some lower-ranked pairs without changing top-5 membership; 64-bit results match the wider oracle. Because the scorer has scenario-defined integer scales and no implicit post-multiply rescaling, this is a representable-range experiment rather than a fractional Q-format rounding study.
+
 ## Architectural trade-offs
 
 - Ordered levels support sparse, unbounded prices but allocate and traverse pointer-rich structures; direct addressing improves locality and bounded allocation at the cost of a configured price domain.
 - Static ECMP is deterministic and cheap, but cannot react to congestion. Strict priority can protect a class while starving another. Prefix cut-through is analytically transparent but omits flit-level backpressure and late CRC failure.
 - A bounded CPU heap avoids sorting all retained candidates when top-K is small, yet the measured workload shows no benefit because opportunity generation dominates.
-- Saturating fixed-point arithmetic is deterministic across C++ and RTL and makes overflow visible. Wider arithmetic reduces overflow risk but substantially increases generic logic; actual quantization/ranking error is unmeasured.
+- Saturating fixed-point arithmetic is deterministic across C++ and RTL and makes overflow visible. The sensitivity workload shows ranking corruption at narrow widths, while wider arithmetic substantially increases generic logic; the result is workload-specific and does not cover fractional Q-format rounding.
 - The insertion top-K is compact and easy to verify at small K. Larger K motivates pipelined comparator trees, sorting networks, or hierarchical selection, each requiring a common cycle/resource experiment.
 
 ## Limitations
@@ -141,7 +151,7 @@ The RTL has no target-specific synthesis, place-and-route, clock constraint, sta
 
 1. Extend the controlled congestion case into a factorial experiment across bandwidth, buffer, traffic intensity, queue discipline, and ECMP seeds; export latency CDFs and opportunity stale/miss rates.
 2. Add explicit decoder, reconstruction, and ranking service models or separately report wall-clock profiles; never add incompatible clock domains into one latency figure.
-3. Implement 16/32/64-bit quantization experiments against a high-precision oracle and measure rank correlation, saturation, and decision disagreement.
+3. Extend the completed integer-width experiment with explicit Q-format scales, declared rounding modes, and workload-derived ranges before studying fractional precision.
 4. Map scorer and alternative selectors to a named supported FPGA, run place-and-route under declared constraints, and report achieved timing and resources without extrapolation.
 5. Compare sequential, elastic pipelined, comparator-tree, and sorting-network architectures using identical vectors and explicit initiation interval/cycle latency.
 6. Extend integration through simulated order submission, exchange acknowledgement, fills, and position feedback; keep profitability claims out of scope without market-calibrated execution evidence.

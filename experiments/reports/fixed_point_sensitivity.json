@@ -1,0 +1,14 @@
+{
+  "schema": "fixed-point-sensitivity-v1",
+  "seed": 1369956643,
+  "batches": 256,
+  "candidates_per_batch": 32,
+  "top_k": 5,
+  "oracle": "signed_128_bit_no_saturation",
+  "arithmetic": "integer_fixed_point_stage_saturation",
+  "configurations": [
+    {"width": 16, "top1_agreement": 0.050781, "mean_top5_overlap": 0.153906, "pairwise_concordance": 0.499661, "saturation_rate": 1.000000, "adjacent_ties": 7934},
+    {"width": 32, "top1_agreement": 1.000000, "mean_top5_overlap": 1.000000, "pairwise_concordance": 0.998519, "saturation_rate": 0.051514, "adjacent_ties": 0},
+    {"width": 64, "top1_agreement": 1.000000, "mean_top5_overlap": 1.000000, "pairwise_concordance": 1.000000, "saturation_rate": 0.000000, "adjacent_ties": 0}
+  ]
+}

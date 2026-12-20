@@ -85,6 +85,10 @@ jobs:
           ./build/stage_latency --verify > stage_latency.json
           python3 experiments/validate_stage_latency.py stage_latency.json
           python3 -c "import json; assert json.load(open('experiments/reports/stage_latency.json')) == json.load(open('stage_latency.json'))"
+          cmake --build build --target fixed_point_sensitivity
+          ./build/fixed_point_sensitivity --verify > fixed_point_sensitivity.json
+          python3 experiments/validate_fixed_point.py fixed_point_sensitivity.json
+          python3 -c "import json; assert json.load(open('experiments/reports/fixed_point_sensitivity.json')) == json.load(open('fixed_point_sensitivity.json'))"
       - uses: actions/upload-artifact@v4
         with:
           name: end-to-end-scenario
@@ -92,4 +96,5 @@ jobs:
             end_to_end.json
             congestion_opportunity.json
             stage_latency.json
+            fixed_point_sensitivity.json
           if-no-files-found: error

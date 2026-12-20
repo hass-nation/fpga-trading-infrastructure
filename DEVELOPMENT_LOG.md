@@ -109,3 +109,10 @@
 - Observed p99 intervals were 10, 658, 772, 10, 912, and 1,650 simulated ns respectively. Venue books became ready at 1,346, 1,142, and 1,650 ns.
 - Decode, reconstruction, and ranking are explicitly labeled zero-duration model callbacks; CPU benchmark time is not mixed into the simulator clock. Documentation also warns that per-stage percentiles are not additive.
 - Current trace points combine spine processing with downlink service, and six packets in one topology cannot establish general or physical latency dominance.
+
+## 2026-12-20 — Fixed-point ranking sensitivity
+
+- Added a deterministic 256-batch experiment comparing signed 16/32/64-bit stage-saturating scorer arithmetic with an unsaturated signed 128-bit oracle over 8,192 candidates.
+- Sixteen-bit arithmetic saturated every candidate and achieved 0.499661 pairwise concordance; 32-bit arithmetic saturated 5.1514% and achieved 0.998519 concordance; 64-bit arithmetic exactly matched the oracle.
+- CI regenerates, validates, semantically compares, and publishes the JSON evidence; the research report is mechanically bound to its concordance values.
+- The synthetic workload tests representable range under the implemented integer-scale contract. It does not establish fractional Q-format error, production suitability, hardware timing, or trading profitability.

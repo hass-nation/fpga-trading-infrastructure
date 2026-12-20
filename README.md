@@ -50,7 +50,9 @@ Post-roadmap research begins with a checked congestion-to-opportunity experiment
 
 Stage attribution derives per-interval simulated-time distributions from actual packet traces and keeps zero-time software model semantics separate from CPU wall-clock profiles; see `docs/stage_latency_attribution.md`.
 
+The fixed-point sensitivity experiment compares the scorer's 16/32/64-bit stage-saturating arithmetic with an unsaturated 128-bit oracle and measures ranking disagreement; see `docs/fixed_point_sensitivity.md`.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
-Snapshot/reconstruction and randomized differential exchange testing precede the discrete-event network simulator, CPU scoring, RTL accelerator, hardware/software verification, and reproducible benchmarks. No physical FPGA performance claims.
+Investigate a target-specific open FPGA flow where supported, or broaden topology and queue-management tail-latency experiments. No physical FPGA performance claims are made without place-and-route or device measurements.

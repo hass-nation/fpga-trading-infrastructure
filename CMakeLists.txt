@@ -51,3 +51,5 @@ add_test(NAME congestion_opportunity_test COMMAND congestion_opportunity --verif
 add_executable(stage_latency experiments/stage_latency.cpp)
 target_include_directories(stage_latency PRIVATE market_data network)
 add_test(NAME stage_latency_test COMMAND stage_latency --verify)
+add_executable(fixed_point_sensitivity experiments/fixed_point_sensitivity.cpp)
+add_test(NAME fixed_point_sensitivity_test COMMAND fixed_point_sensitivity --verify)

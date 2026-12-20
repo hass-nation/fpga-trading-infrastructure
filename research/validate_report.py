@@ -30,6 +30,7 @@ def main():
     scenario = json.loads((ROOT / "scenario/reports/ci_baseline.json").read_text())
     congestion = json.loads((ROOT / "experiments/reports/congestion_opportunity.json").read_text())
     stages = json.loads((ROOT / "experiments/reports/stage_latency.json").read_text())
+    precision = json.loads((ROOT / "experiments/reports/fixed_point_sensitivity.json").read_text())
     for result in benchmarks["results"]:
         for implementation in ("optimized", "reference"):
             p50 = result[implementation]["latency"]["p50"]
@@ -43,6 +44,8 @@ def main():
         require(f'{case["quote_latency_ns"]["p99"]:,}' in text, "report omits congestion p99")
     for stage in stages["stages"]:
         require(f'{stage["p99"]:,}' in text, "report omits stage p99")
+    for configuration in precision["configurations"]:
+        require(f'{configuration["pairwise_concordance"]:.6f}' in text, "report omits ranking concordance")
     require("No measured answer" in text, "report must identify unanswered questions")
     require(text.count("https://") >= 7, "too few primary-source links")
     print("research report validated against checked evidence")
