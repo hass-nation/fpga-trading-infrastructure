@@ -2,7 +2,7 @@
 
 ## Abstract
 
-This work develops a deterministic research platform spanning a C++20 exchange, binary market data, a discrete-event leaf–spine fabric, multi-venue opportunity prioritization, and synthesizable SystemVerilog. Its purpose is to study architecture and verification—not to claim live-trading profitability or physical FPGA performance. The exchange is checked against an independent matcher over 50,000 seeded events. CPU and RTL scoring share defined signed saturating arithmetic and are compared over 512 generated vectors under randomized backpressure and reset. A generic Yosys sweep measures elaborated logic scaling, while a reproducible CPU harness retains raw timing samples and environment metadata. On one four-thread Linux CI runner, the optimized book processed a 2,000-event batch at 324,322 ns p50 versus 1,209,439 ns for the linear oracle. The two opportunity implementations were effectively tied for the tested 20-ranking batch. Generic synthesis grew from 16,646 to 200,103 cells between 16- and 64-bit scorers, but these are neither FPGA resources nor timing results. The end-to-end scenario delivered six encoded updates, reconstructed three books, and ranked three opportunities at simulated time 1650 ns. Controlled experiments now cover congestion mechanisms, stage attribution, and integer-width ranking sensitivity; device timing, hardware speedup, and broad workload generalization remain open.
+This work develops a deterministic research platform spanning a C++20 exchange, binary market data, a discrete-event leaf–spine fabric, multi-venue opportunity prioritization, and synthesizable SystemVerilog. Its purpose is to study architecture and verification—not to claim live-trading profitability or physical FPGA performance. The exchange is checked against an independent matcher over 50,000 seeded events. CPU and RTL scoring share defined signed saturating arithmetic and are compared over 512 generated vectors under randomized backpressure and reset. A generic Yosys sweep measures elaborated logic scaling, while a reproducible CPU harness retains raw timing samples and environment metadata. On one four-thread Linux CI runner, the optimized book processed a 2,000-event batch at 324,322 ns p50 versus 1,209,439 ns for the linear oracle. The two opportunity implementations were effectively tied for the tested 20-ranking batch. The 32-bit scorer is also placed and routed for an ECP5-85, using 3,059 logic cells and 28 multipliers while exposing its long arithmetic critical path. The end-to-end scenario delivered six encoded updates, reconstructed three books, and ranked three opportunities at simulated time 1650 ns. Controlled experiments now cover congestion mechanisms, stage attribution, and integer-width ranking sensitivity; physical hardware performance, acceleration advantage, and broad workload generalization remain open.
 
 ## Research questions
 
@@ -10,7 +10,7 @@ This work develops a deterministic research platform spanning a C++20 exchange, 
 |---|---|---|
 | How does data-centre congestion affect detection? | A controlled three-regime simulation compares baseline, lossless queueing, and finite-buffer overload. | In this fixed model, queueing raised quote p99 from 2,158 to 11,486 ns and made all three baseline opportunities stale; overload left one valid book and no opportunity. Broader workload sensitivity remains unmeasured. |
 | Which stages dominate end-to-end latency? | Six packets are attributed across fabric trace intervals and synchronization wait in one lossless scenario. | The largest p99 modeled intervals are destination-to-decision wait (912 ns), spine-to-egress (772 ns), and ingress-to-spine (658 ns). Software callbacks consume zero simulated time, so CPU-stage dominance remains unanswered. |
-| How does pipeline architecture affect throughput and cycle latency? | Elastic scorer behavior is simulated; alternative pipelines are not implemented. | **No measured answer.** RTL correctness does not establish clock rate, initiation interval on a device, or comparative architecture performance. |
+| How does pipeline architecture affect throughput and cycle latency? | The current scorer is routed on an ECP5-85 and its single arithmetic stage is exposed as the critical path; alternative pipelines are not implemented. | One architecture is estimated at 12.868 MHz by nextpnr and meets only the declared 5 MHz constraint. Comparative architecture and physical-device performance remain unanswered. |
 | How do precision choices affect ranking? | 256 seeded 32-candidate batches compare 16/32/64-bit stage-saturating arithmetic with an unsaturated signed 128-bit oracle. | On this stress workload, pairwise concordance is 0.499661/0.998519/1.000000 and saturation is 100%/5.15%/0%; workload-specific range analysis remains necessary. |
 | When does acceleration provide an advantage? | CPU batches and RTL cycles use different boundaries and platforms. | **No measured answer.** A common workload on target hardware is required. |
 | How do topology and queue management affect tail latency? | FIFO/strict priority, store-and-forward/cut-through, and analytical cases are tested. | Semantics are validated, but no factorial tail-latency experiment has been run. |
@@ -94,6 +94,18 @@ The p50 order-book batch ratio is approximately 3.73× in favor of the optimized
 
 The scorer grows superlinearly because generic mapping expands arithmetic into Boolean cells. Selector count is close to linear over K=2–8. These counts are tool- and RTL-specific; they are not LUTs, registers, DSPs, BRAMs, watts, MHz, or placed-and-routed timing.
 
+### ECP5-85 implementation
+
+| Resource/estimate | Routed result |
+|---|---:|
+| Logic cells | 3,059 / 83,640 |
+| Flip-flops | 163 / 83,640 |
+| 18×18 multipliers | 28 / 156 |
+| Block RAM | 0 / 208 |
+| nextpnr estimated maximum | 12.868 MHz |
+
+The 32-bit scorer with dynamic operands and weights meets its conservative 5 MHz constraint at seed 1. The long combinational scoring expression limits the open-flow estimate; it needs additional arithmetic stages before a higher-throughput architecture can be claimed. This named-device result is stronger than generic cell counting but remains below vendor timing sign-off or physical board measurement.
+
 ### Integrated scenario
 
 All 6 offered packets are delivered and decoded with zero drops or sequence rejection. Venue arrival times are 1346, 1142, and 1650 ns for source times 0, 100, and 200 ns respectively. Three valid books produce three opportunities. Age and execution-latency penalties rank venue 3→2 first even though venue 1→2 has the largest gross spread. This shows that network-derived age reaches the decision function; it does not show congestion impact or executable profit.
@@ -145,14 +157,14 @@ There is no live exchange connectivity, production protocol compatibility, reali
 
 The network omits endpoint/NIC links, packet payload ownership, dynamic routing, PFC/ECN, TCP congestion control, switch-level multicast, explicit reordering, and calibration against ns-3 or hardware. The integrated scenario is single-instrument and lossless. The congestion experiment uses only three hand-selected regimes and six quotes, without confidence intervals or workload/topology variation. Current trace points combine spine processing with downlink service, and software callbacks have no simulated duration.
 
-The RTL has no target-specific synthesis, place-and-route, clock constraint, static timing analysis, power analysis, board test, CDC analysis, formal equivalence, or measured cycle-to-time conversion. Generic cell counts cannot support physical claims. CPU timing has 15 samples on one unpinned hosted runner and omits performance counters, memory high-water marks, p99.9, and confidence intervals.
+The RTL has one open ECP5 synthesis/place-and-route result but no vendor timing sign-off, power analysis, board test, pin-constrained interface, CDC analysis, formal equivalence, seed sweep, or measured cycle-to-time conversion. CPU timing has 15 samples on one unpinned hosted runner and omits performance counters, memory high-water marks, p99.9, and confidence intervals.
 
 ## Future research
 
 1. Extend the controlled congestion case into a factorial experiment across bandwidth, buffer, traffic intensity, queue discipline, and ECMP seeds; export latency CDFs and opportunity stale/miss rates.
 2. Add explicit decoder, reconstruction, and ranking service models or separately report wall-clock profiles; never add incompatible clock domains into one latency figure.
 3. Extend the completed integer-width experiment with explicit Q-format scales, declared rounding modes, and workload-derived ranges before studying fractional precision.
-4. Map scorer and alternative selectors to a named supported FPGA, run place-and-route under declared constraints, and report achieved timing and resources without extrapolation.
+4. Pipeline the mapped scorer's arithmetic, sweep implementation seeds and constraints, and compare routed cycle/resource/timing trade-offs without extrapolation.
 5. Compare sequential, elastic pipelined, comparator-tree, and sorting-network architectures using identical vectors and explicit initiation interval/cycle latency.
 6. Extend integration through simulated order submission, exchange acknowledgement, fills, and position feedback; keep profitability claims out of scope without market-calibrated execution evidence.
 7. Reproduce selected fabric cases in ns-3 and document both agreement and abstraction-driven divergence.

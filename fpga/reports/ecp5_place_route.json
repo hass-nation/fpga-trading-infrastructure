@@ -1,0 +1,41 @@
+{
+  "schema": "ecp5-place-route-v1",
+  "flow": "yosys_synth_ecp5_then_nextpnr_ecp5",
+  "tools": {
+    "yosys": "Yosys 0.33 (git sha1 2584903a060)",
+    "nextpnr": "\"nextpnr-ecp5\" -- Next Generation Place and Route (Version 0.6-3build5)"
+  },
+  "target": {
+    "family": "ECP5",
+    "device": "LFE5U-85F",
+    "package": "CABGA381",
+    "speed_grade": "6"
+  },
+  "design": {
+    "top": "ecp5_score_target",
+    "score_width": 32,
+    "source_sha256": {
+      "fpga/rtl/saturating_score_pipeline.sv": "bf5b1d734e73453b7156682201836ad397ee5142caf4d462d85514609eda64cd",
+      "fpga/target/ecp5_score_target.sv": "b422b798ccc7021f5529a768d3d43405b0da08809b8daacefb1d4aad618494ad"
+    }
+  },
+  "implementation": {
+    "seed": 1,
+    "constraint_mhz": 5,
+    "achieved_mhz": 12.868356704711914,
+    "timing_met": true,
+    "text_config_sha256": "0c7d6584e7cc4196ac588f2a22832b925f083da05a1808128590a1776553816e"
+  },
+  "resources": {
+    "logic_cells": {"available": 83640, "used": 3059},
+    "flip_flops": {"available": 83640, "used": 163},
+    "multipliers_18x18": {"available": 156, "used": 28},
+    "block_ram_18k": {"available": 208, "used": 0},
+    "io_cells": {"available": 365, "used": 36}
+  },
+  "limitations": [
+    "This is open-source place-and-route estimation for a named device, not a vendor sign-off result.",
+    "The self-stimulus wrapper is an implementation harness, not a pin-constrained board design.",
+    "No bitstream was loaded onto physical hardware; power and signal integrity are unmeasured."
+  ]
+}

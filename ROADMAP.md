@@ -32,6 +32,6 @@ Next: deepen the platform with controlled congestion/opportunity experiments, st
 - [x] Controlled congestion-to-opportunity experiment with checked JSON evidence
 - [x] Stage-level end-to-end latency attribution
 - [x] Fixed-point width and ranking-sensitivity analysis against a wider exact oracle
-- [ ] Target-specific FPGA implementation where an honest supported flow is available
+- [x] Target-specific ECP5-85 synthesis, place-and-route, resource, and timing estimate
 
-Next: pursue target-specific FPGA implementation only where an honest supported flow is available; otherwise deepen topology/queue-management tail-latency experiments.
+Next: pipeline scorer arithmetic across elastic stages and compare routed timing/resource/cycle trade-offs, then deepen topology/queue-management tail-latency experiments.

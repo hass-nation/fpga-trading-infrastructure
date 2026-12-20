@@ -116,3 +116,10 @@
 - Sixteen-bit arithmetic saturated every candidate and achieved 0.499661 pairwise concordance; 32-bit arithmetic saturated 5.1514% and achieved 0.998519 concordance; 64-bit arithmetic exactly matched the oracle.
 - CI regenerates, validates, semantically compares, and publishes the JSON evidence; the research report is mechanically bound to its concordance values.
 - The synthetic workload tests representable range under the implemented integer-scale contract. It does not establish fractional Q-format error, production suitability, hardware timing, or trading profitability.
+
+## 2026-12-20 — Target-specific ECP5 implementation
+
+- Added an implementation harness that preserves dynamic 32-bit scorer operands and weights while reducing external I/O, plus a deterministic Yosys/nextpnr flow for LFE5U-85F-CABGA381 speed grade 6.
+- Seed 1 routed with 3,059 logic cells, 163 flip-flops, 28 18×18 multipliers, no block RAM, and 36 I/O cells. It met the declared 5 MHz constraint with a nextpnr estimate of 12.868 MHz.
+- A preliminary 50 MHz constraint failed, exposing the entire score expression as one long combinational stage. Further arithmetic pipelining is required rather than presenting the elastic input/output registers as a high-frequency pipeline.
+- CI regenerates and validates a versioned report. The result is open-tool estimation for an unconstrained implementation harness, not vendor sign-off, a board test, power analysis, or measured hardware latency.

@@ -31,6 +31,7 @@ def main():
     congestion = json.loads((ROOT / "experiments/reports/congestion_opportunity.json").read_text())
     stages = json.loads((ROOT / "experiments/reports/stage_latency.json").read_text())
     precision = json.loads((ROOT / "experiments/reports/fixed_point_sensitivity.json").read_text())
+    ecp5 = json.loads((ROOT / "fpga/reports/ecp5_place_route.json").read_text())
     for result in benchmarks["results"]:
         for implementation in ("optimized", "reference"):
             p50 = result[implementation]["latency"]["p50"]
@@ -46,6 +47,9 @@ def main():
         require(f'{stage["p99"]:,}' in text, "report omits stage p99")
     for configuration in precision["configurations"]:
         require(f'{configuration["pairwise_concordance"]:.6f}' in text, "report omits ranking concordance")
+    require(f'{ecp5["implementation"]["achieved_mhz"]:.3f}' in text, "report omits ECP5 timing estimate")
+    for resource in ecp5["resources"].values():
+        require(f'{resource["used"]:,}' in text, "report omits ECP5 resource usage")
     require("No measured answer" in text, "report must identify unanswered questions")
     require(text.count("https://") >= 7, "too few primary-source links")
     print("research report validated against checked evidence")

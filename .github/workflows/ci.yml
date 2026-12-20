@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y iverilog verilator yosys
+      - run: sudo apt-get update && sudo apt-get install -y iverilog verilator yosys nextpnr-ecp5
       - run: python3 -m venv .venv && .venv/bin/pip install cocotb
       - run: iverilog -g2012 -Wall -s score_pipeline_tb -o score_pipeline_tb fpga/rtl/saturating_score_pipeline.sv fpga/testbench/score_pipeline_tb.sv
       - run: vvp score_pipeline_tb
@@ -48,10 +48,15 @@ jobs:
           diff -u yosys_resource_scaling.json yosys_resource_scaling_repeat.json
           python3 -c "import json; assert json.load(open('fpga/reports/yosys_resource_scaling.json')) == json.load(open('yosys_resource_scaling.json'))"
           python3 -m json.tool yosys_resource_scaling.json >/dev/null
+      - run: |
+          python3 fpga/tools/ecp5_place_route.py --output ecp5_place_route.json
+          python3 fpga/tools/validate_ecp5_report.py ecp5_place_route.json
       - uses: actions/upload-artifact@v4
         with:
           name: yosys-resource-scaling
-          path: yosys_resource_scaling.json
+          path: |
+            yosys_resource_scaling.json
+            ecp5_place_route.json
           if-no-files-found: error
   benchmark:
     runs-on: ubuntu-latest
