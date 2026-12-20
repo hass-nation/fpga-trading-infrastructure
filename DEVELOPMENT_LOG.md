@@ -144,3 +144,11 @@
 - The end-to-end runner now submits the top opportunity's buy and sell IOC legs to real exchange books. Two requests, two acknowledgements, and two fills traverse the same leaf-spine fabric as market data.
 - Both ten-unit legs fill: position moves from 4 to 14 on the buy feedback and returns to 4 on the sell feedback. The second fill arrives at 4,286 simulated ns, leaving 534 ns of interim directional exposure.
 - This deterministic happy path has fixed liquidity and no rejection, partial fill, cancel/replace, hedge policy, adverse selection, or recovery from a lost execution message.
+
+## Partial-fill leg risk
+
+- Added deterministic partial-fill and rejected-sell schedules, each evaluated with cancel-only and residual-hedge policies through real books and the leaf-spine fabric.
+- A reusable residual-order function derives hedge side and quantity from initial versus fill-driven current position with checked arithmetic.
+- The partial hedge neutralizes six units after 2,686 ns of exposure and pays 30 units of slippage; full sell rejection requires a ten-unit hedge, 2,174 ns of exposure, and 50 units of slippage.
+- Cancel-only retains positions 10 and 14 respectively. Its negative cash balance is not reported as profit because the residual inventory has no marked valuation.
+- The experiment does not cover hedge rejection, execution-message loss, dynamic prices, queue position, market impact, or recovery retries.

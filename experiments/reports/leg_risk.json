@@ -1,0 +1,9 @@
+{
+  "schema": "leg-risk-v1",
+  "cases": [
+    {"name": "partial_cancel", "sell_liquidity": 4, "sell_rejected": false, "policy": "cancel_only", "fabric": {"offered": 6, "delivered": 6, "dropped": 0}, "acknowledgements": 2, "fills": 2, "initial_position": 4, "position_after_legs": 10, "final_position": 10, "residual_quantity": 6, "cash_flow": -614, "hedge_slippage": 0, "exposure_start_ns": 2102, "observation_end_ns": 2636, "exposure_duration_ns": 534},
+    {"name": "partial_hedge", "sell_liquidity": 4, "sell_rejected": false, "policy": "hedge", "fabric": {"offered": 9, "delivered": 9, "dropped": 0}, "acknowledgements": 3, "fills": 3, "initial_position": 4, "position_after_legs": 10, "final_position": 4, "residual_quantity": 6, "cash_flow": -20, "hedge_slippage": 30, "exposure_start_ns": 2102, "observation_end_ns": 4788, "exposure_duration_ns": 2686},
+    {"name": "rejected_cancel", "sell_liquidity": 0, "sell_rejected": true, "policy": "cancel_only", "fabric": {"offered": 5, "delivered": 5, "dropped": 0}, "acknowledgements": 2, "fills": 1, "initial_position": 4, "position_after_legs": 14, "final_position": 14, "residual_quantity": 10, "cash_flow": -1030, "hedge_slippage": 0, "exposure_start_ns": 2102, "observation_end_ns": 2124, "exposure_duration_ns": 22},
+    {"name": "rejected_hedge", "sell_liquidity": 0, "sell_rejected": true, "policy": "hedge", "fabric": {"offered": 8, "delivered": 8, "dropped": 0}, "acknowledgements": 3, "fills": 2, "initial_position": 4, "position_after_legs": 14, "final_position": 4, "residual_quantity": 10, "cash_flow": -40, "hedge_slippage": 50, "exposure_start_ns": 2102, "observation_end_ns": 4276, "exposure_duration_ns": 2174}
+  ]
+}

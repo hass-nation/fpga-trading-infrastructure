@@ -32,6 +32,20 @@ struct ExecutionFill {
  Timestamp received_ns{};
 };
 
+inline ExecutionOrder residual_hedge(std::uint64_t client_order_id, VenueId venue,
+                                     InstrumentId instrument, Value initial_position,
+                                     Value current_position, Value price) {
+ if (!client_order_id || !venue || !instrument || price <= 0) throw std::invalid_argument("invalid hedge");
+ if (current_position == initial_position) return {};
+ Arithmetic arithmetic;
+ const auto difference = arithmetic.sub(current_position, initial_position);
+ if (arithmetic.saturated || difference == std::numeric_limits<Value>::min())
+  throw std::overflow_error("hedge quantity overflow");
+ return {client_order_id, venue, instrument,
+         difference > 0 ? ExecutionSide::sell : ExecutionSide::buy,
+         price, difference > 0 ? difference : -difference};
+}
+
 class ExecutionTracker {
  struct State { ExecutionOrder order; Value remaining{}; bool acknowledged{}, accepted{}; };
  std::map<std::uint64_t, State> orders_;

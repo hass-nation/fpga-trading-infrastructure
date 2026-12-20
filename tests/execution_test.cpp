@@ -13,6 +13,9 @@ int main() {
  tracker.acknowledge(12, true, 140);
  check(tracker.fill(12, 104, 10, 150).resulting_position == 4);
  check(tracker.acknowledgements().size() == 2 && tracker.fills().size() == 3);
+ const auto hedge = residual_hedge(13, 1, 7, 4, 10, 99);
+ check(hedge.side == ExecutionSide::sell && hedge.quantity == 6);
+ check(residual_hedge(14, 1, 7, 4, 4, 99).quantity == 0);
  bool bad = false;
  try { tracker.fill(12, 104, 1, 160); } catch (const std::logic_error&) { bad = true; }
  check(bad);

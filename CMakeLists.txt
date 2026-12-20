@@ -59,3 +59,6 @@ add_test(NAME fixed_point_sensitivity_test COMMAND fixed_point_sensitivity --ver
 add_executable(network_factorial experiments/network_factorial.cpp)
 target_include_directories(network_factorial PRIVATE market_data network trading)
 add_test(NAME network_factorial_test COMMAND network_factorial --verify)
+add_executable(leg_risk experiments/leg_risk.cpp)
+target_include_directories(leg_risk PRIVATE exchange network trading)
+add_test(NAME leg_risk_test COMMAND leg_risk --verify)

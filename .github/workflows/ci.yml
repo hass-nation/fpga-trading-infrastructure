@@ -102,6 +102,10 @@ jobs:
           ./build/network_factorial --verify | python3 experiments/analyze_network_factorial.py > network_factorial.json
           python3 experiments/validate_network_factorial.py network_factorial.json
           python3 -c "import json; assert json.load(open('experiments/reports/network_factorial.json')) == json.load(open('network_factorial.json'))"
+          cmake --build build --target leg_risk
+          ./build/leg_risk --verify > leg_risk.json
+          python3 experiments/validate_leg_risk.py leg_risk.json
+          python3 -c "import json; assert json.load(open('experiments/reports/leg_risk.json')) == json.load(open('leg_risk.json'))"
       - uses: actions/upload-artifact@v4
         with:
           name: end-to-end-scenario
@@ -111,4 +115,5 @@ jobs:
             stage_latency.json
             fixed_point_sensitivity.json
             network_factorial.json
+            leg_risk.json
           if-no-files-found: error

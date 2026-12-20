@@ -36,5 +36,6 @@ Next: deepen the platform with controlled congestion/opportunity experiments, st
 - [x] Six-register elastic scoring pipeline with CPU differential and routed architecture comparison
 - [x] 128-case factorial topology, queue, switching, load, buffer, bandwidth, and ECMP experiment
 - [x] Simulated order submission, exchange acknowledgements, fills, and position feedback
+- [x] Partial-fill and rejected-leg experiment with cancel-only and residual-hedge policies
 
-Next: quantify partial-fill leg risk and evaluate deterministic hedge/cancel policies.
+Next: model hedge rejection, execution-message loss, and bounded recovery policies.

@@ -33,6 +33,7 @@ def main():
     precision = json.loads((ROOT / "experiments/reports/fixed_point_sensitivity.json").read_text())
     ecp5 = json.loads((ROOT / "fpga/reports/ecp5_place_route.json").read_text())
     factorial = json.loads((ROOT / "experiments/reports/network_factorial.json").read_text())
+    leg_risk = json.loads((ROOT / "experiments/reports/leg_risk.json").read_text())
     for result in benchmarks["results"]:
         for implementation in ("optimized", "reference"):
             p50 = result[implementation]["latency"]["p50"]
@@ -55,6 +56,10 @@ def main():
     for factor in factorial["effects"].values():
         for level in factor:
             require(f'{level["latency_ns"]["p99"]:,}' in text, "report omits factorial p99")
+    for case in leg_risk["cases"]:
+        require(f'{case["exposure_duration_ns"]:,}' in text, "report omits leg-risk duration")
+        if case["policy"] == "hedge":
+            require(str(case["hedge_slippage"]) in text, "report omits hedge slippage")
     require("No measured answer" in text, "report must identify unanswered questions")
     require(text.count("https://") >= 7, "too few primary-source links")
     print("research report validated against checked evidence")
