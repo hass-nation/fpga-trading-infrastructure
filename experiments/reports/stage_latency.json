@@ -1,0 +1,15 @@
+{
+  "schema": "stage-latency-v1",
+  "clock_domain": "simulated_time_only",
+  "decision_ns": 1650,
+  "instantaneous_model_stages": ["decode", "book_update", "ranking"],
+  "stages": [
+    {"stage": "source_to_ingress", "unit": "simulated_ns", "p50": 10, "p99": 10, "max": 10, "samples": [10, 10, 10, 10, 10, 10]},
+    {"stage": "ingress_to_spine", "unit": "simulated_ns", "p50": 354, "p99": 658, "max": 658, "samples": [354, 354, 354, 658, 658, 658]},
+    {"stage": "spine_to_egress", "unit": "simulated_ns", "p50": 364, "p99": 772, "max": 772, "samples": [364, 364, 468, 364, 668, 772]},
+    {"stage": "egress_to_destination", "unit": "simulated_ns", "p50": 10, "p99": 10, "max": 10, "samples": [10, 10, 10, 10, 10, 10]},
+    {"stage": "destination_to_decision", "unit": "simulated_ns", "p50": 508, "p99": 912, "max": 912, "samples": [912, 812, 608, 508, 304, 0]},
+    {"stage": "source_to_decision", "unit": "simulated_ns", "p50": 1550, "p99": 1650, "max": 1650, "samples": [1650, 1550, 1450, 1550, 1650, 1450]}
+  ],
+  "book_ready_ns": [{"venue": 1, "time": 1346}, {"venue": 2, "time": 1142}, {"venue": 3, "time": 1650}]
+}

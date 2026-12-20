@@ -30,8 +30,8 @@ Next: deepen the platform with controlled congestion/opportunity experiments, st
 ## Post-roadmap research
 
 - [x] Controlled congestion-to-opportunity experiment with checked JSON evidence
-- [ ] Stage-level end-to-end latency attribution
+- [x] Stage-level end-to-end latency attribution
 - [ ] Fixed-point precision and ranking-sensitivity analysis
 - [ ] Target-specific FPGA implementation where an honest supported flow is available
 
-Next: add stage-level end-to-end latency attribution without mixing simulated timestamps and wall-clock measurements.
+Next: measure fixed-point precision and ranking sensitivity against a wider exact reference without inventing hardware performance.

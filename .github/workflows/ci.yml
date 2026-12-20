@@ -81,10 +81,15 @@ jobs:
           ./build/congestion_opportunity --verify > congestion_opportunity.json
           python3 experiments/validate_congestion.py congestion_opportunity.json
           python3 -c "import json; assert json.load(open('experiments/reports/congestion_opportunity.json')) == json.load(open('congestion_opportunity.json'))"
+          cmake --build build --target stage_latency
+          ./build/stage_latency --verify > stage_latency.json
+          python3 experiments/validate_stage_latency.py stage_latency.json
+          python3 -c "import json; assert json.load(open('experiments/reports/stage_latency.json')) == json.load(open('stage_latency.json'))"
       - uses: actions/upload-artifact@v4
         with:
           name: end-to-end-scenario
           path: |
             end_to_end.json
             congestion_opportunity.json
+            stage_latency.json
           if-no-files-found: error

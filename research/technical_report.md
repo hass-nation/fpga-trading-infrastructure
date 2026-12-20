@@ -9,7 +9,7 @@ This work develops a deterministic research platform spanning a C++20 exchange, 
 | Question | Current evidence | Answer supported by this repository |
 |---|---|---|
 | How does data-centre congestion affect detection? | A controlled three-regime simulation compares baseline, lossless queueing, and finite-buffer overload. | In this fixed model, queueing raised quote p99 from 2,158 to 11,486 ns and made all three baseline opportunities stale; overload left one valid book and no opportunity. Broader workload sensitivity remains unmeasured. |
-| Which stages dominate end-to-end latency? | Per-hop timestamps exist, but no full-stage latency distribution is collected. | **No measured answer.** The 1650 ns end time is simulated schedule time, not a component attribution or wall-clock measurement. |
+| Which stages dominate end-to-end latency? | Six packets are attributed across fabric trace intervals and synchronization wait in one lossless scenario. | The largest p99 modeled intervals are destination-to-decision wait (912 ns), spine-to-egress (772 ns), and ingress-to-spine (658 ns). Software callbacks consume zero simulated time, so CPU-stage dominance remains unanswered. |
 | How does pipeline architecture affect throughput and cycle latency? | Elastic scorer behavior is simulated; alternative pipelines are not implemented. | **No measured answer.** RTL correctness does not establish clock rate, initiation interval on a device, or comparative architecture performance. |
 | How do precision choices affect ranking? | Saturation boundaries are differentially checked; generic cells are swept across widths. | Correctness at the implemented width is supported. Ranking sensitivity under quantization is **not yet measured**. |
 | When does acceleration provide an advantage? | CPU batches and RTL cycles use different boundaries and platforms. | **No measured answer.** A common workload on target hardware is required. |
@@ -108,6 +108,19 @@ All 6 offered packets are delivered and decoded with zero drops or sequence reje
 
 The lossless comparison shows the modeled mechanism requested by the first research question: queueing alone delayed complete quote delivery beyond the 3,000 ns stale threshold, eliminating the baseline signals. Overload prevented reconstruction of two venue books. The overload survivor p99 is lower because dropped observations are absent; this is censoring, not improvement. Each regime has at most six quote samples, so the result is a deterministic case study rather than a production tail estimate or a general congestion law.
 
+### Stage attribution
+
+| Simulated interval | p50 (ns) | p99 (ns) |
+|---|---:|---:|
+| Source → ingress | 10 | 10 |
+| Ingress → spine | 354 | 658 |
+| Spine → egress | 364 | 772 |
+| Egress → destination | 10 | 10 |
+| Destination → decision | 508 | 912 |
+| Source → decision | 1,550 | 1,650 |
+
+The fixed scenario's largest p99 interval is synchronization after a packet reaches the destination, followed by the combined spine-processing/downlink interval. Venue books become ready at 1,346, 1,142, and 1,650 simulated ns. Decode, book update, and ranking do not advance the event clock; reporting them as zero describes model semantics, not physical or CPU latency. Stage percentiles are not additive because ranks can select different packets.
+
 ## Architectural trade-offs
 
 - Ordered levels support sparse, unbounded prices but allocate and traverse pointer-rich structures; direct addressing improves locality and bounded allocation at the cost of a configured price domain.
@@ -120,14 +133,14 @@ The lossless comparison shows the modeled mechanism requested by the first resea
 
 There is no live exchange connectivity, production protocol compatibility, realistic fee/rebate schedule, execution/acknowledgement loop, adverse selection model, clock synchronization, multi-participant concurrency, or empirical profitability evidence. Opportunities are simulated signals.
 
-The network omits endpoint/NIC links, packet payload ownership, dynamic routing, PFC/ECN, TCP congestion control, switch-level multicast, explicit reordering, and calibration against ns-3 or hardware. The integrated scenario is single-instrument and lossless. The congestion experiment uses only three hand-selected regimes and six quotes, without confidence intervals or workload/topology variation.
+The network omits endpoint/NIC links, packet payload ownership, dynamic routing, PFC/ECN, TCP congestion control, switch-level multicast, explicit reordering, and calibration against ns-3 or hardware. The integrated scenario is single-instrument and lossless. The congestion experiment uses only three hand-selected regimes and six quotes, without confidence intervals or workload/topology variation. Current trace points combine spine processing with downlink service, and software callbacks have no simulated duration.
 
 The RTL has no target-specific synthesis, place-and-route, clock constraint, static timing analysis, power analysis, board test, CDC analysis, formal equivalence, or measured cycle-to-time conversion. Generic cell counts cannot support physical claims. CPU timing has 15 samples on one unpinned hosted runner and omits performance counters, memory high-water marks, p99.9, and confidence intervals.
 
 ## Future research
 
 1. Extend the controlled congestion case into a factorial experiment across bandwidth, buffer, traffic intensity, queue discipline, and ECMP seeds; export latency CDFs and opportunity stale/miss rates.
-2. Add stage timestamps from source encoding through reconstruction and ranking, then attribute end-to-end distributions without mixing simulated and wall-clock time.
+2. Add explicit decoder, reconstruction, and ranking service models or separately report wall-clock profiles; never add incompatible clock domains into one latency figure.
 3. Implement 16/32/64-bit quantization experiments against a high-precision oracle and measure rank correlation, saturation, and decision disagreement.
 4. Map scorer and alternative selectors to a named supported FPGA, run place-and-route under declared constraints, and report achieved timing and resources without extrapolation.
 5. Compare sequential, elastic pipelined, comparator-tree, and sorting-network architectures using identical vectors and explicit initiation interval/cycle latency.

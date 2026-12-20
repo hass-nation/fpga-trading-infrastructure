@@ -102,3 +102,10 @@
 - Baseline quote p99 was 2,158 simulated ns with three opportunities. Lossless queueing raised p99 to 11,486 simulated ns and crossed the 3,000 ns stale threshold, leaving zero opportunities despite three valid books. Overload dropped six packets, left one valid book, and produced no cross-venue opportunity.
 - CI validates the generated schema and relations, compares it with checked JSON, and publishes it with the scenario artifact. The research report now answers the congestion question only for this fixed model.
 - The experiment has at most six quote samples per regime and does not establish physical-network behavior, production tails, or general sensitivity across workloads and topologies.
+
+## 2026-12-20 — Stage-level simulated-time attribution
+
+- Added checked attribution across source-to-ingress, ingress-to-spine, spine-to-egress, egress-to-destination, synchronization wait, and total source-to-decision intervals for the six-packet integrated scenario.
+- Observed p99 intervals were 10, 658, 772, 10, 912, and 1,650 simulated ns respectively. Venue books became ready at 1,346, 1,142, and 1,650 ns.
+- Decode, reconstruction, and ranking are explicitly labeled zero-duration model callbacks; CPU benchmark time is not mixed into the simulator clock. Documentation also warns that per-stage percentiles are not additive.
+- Current trace points combine spine processing with downlink service, and six packets in one topology cannot establish general or physical latency dominance.

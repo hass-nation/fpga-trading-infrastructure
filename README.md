@@ -48,6 +48,8 @@ Milestone 9 consolidates architecture, verification, reproduced measurements, re
 
 Post-roadmap research begins with a checked congestion-to-opportunity experiment that separates lossless queue-induced staleness from finite-buffer quote loss; see `docs/congestion_opportunity_experiment.md`.
 
+Stage attribution derives per-interval simulated-time distributions from actual packet traces and keeps zero-time software model semantics separate from CPU wall-clock profiles; see `docs/stage_latency_attribution.md`.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
