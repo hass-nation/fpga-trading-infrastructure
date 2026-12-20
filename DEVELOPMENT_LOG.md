@@ -130,3 +130,10 @@
 - The same 512 CPU-generated vectors pass both architectures under deterministic randomized backpressure, including reset flushing and three saturation cases.
 - On the seed-1 ECP5-85 open flow, the deeper pipeline raised the nextpnr estimate from 12.868 to 38.258 MHz (2.97×), retained initiation interval one, and increased latency from two to six cycles and flip-flops from 163 to 643. Logic cells fell from 3,059 to 2,820; both use 28 multipliers.
 - The pipelined design met 30 MHz but failed 50 MHz. Results remain unconstrained-wrapper, single-seed tool estimates rather than vendor sign-off or physical measurements.
+
+## 2026-12-20 — Factorial network tail-latency experiment
+
+- Added an explicit ECMP seed to fabric configuration and a 128-case full-factorial sweep across spine count, bandwidth, buffer, background burst, queue discipline, switching model, and seed.
+- Strict priority reduced delivered-quote p99 from 37,806 to 9,134 simulated ns and increased opportunity survival from 62.5% to 75% of cases without changing marginal loss.
+- Tenfold bandwidth reduced p99 from 37,806 to 3,851 ns; two spines reduced it to 25,314 ns. The two ECMP seeds had identical marginal results in this balanced grid.
+- A 512-byte buffer's apparent 2,158 ns p99 is censored by 41.67% quote loss. Documentation and machine validation require drop and opportunity rates beside delivered-packet latency.

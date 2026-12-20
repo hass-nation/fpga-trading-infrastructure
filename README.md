@@ -54,7 +54,9 @@ The fixed-point sensitivity experiment compares the scorer's 16/32/64-bit stage-
 
 A named-device flow compares the original two-register scorer with a six-register elastic arithmetic pipeline on an ECP5-85. Both are CPU-differentially verified; routed timing and resource estimates remain explicitly separate from hardware measurement. See `docs/ecp5_place_route.md`.
 
+A 128-case full-factorial network experiment measures delivered-quote tails, drops, and opportunity survival across topology, bandwidth, buffers, load, queue discipline, switching mode, and ECMP seed; see `docs/network_factorial_experiment.md`.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
-Run a factorial queue/topology tail-latency experiment, then investigate further pipelined reduction and selector architectures. No physical FPGA performance claims are made without device measurements.
+Integrate execution acknowledgements, fills, and position feedback, then investigate broader ECMP seed and pipeline architecture sweeps. No physical FPGA performance claims are made without device measurements.

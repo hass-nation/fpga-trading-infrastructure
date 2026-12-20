@@ -34,5 +34,6 @@ Next: deepen the platform with controlled congestion/opportunity experiments, st
 - [x] Fixed-point width and ranking-sensitivity analysis against a wider exact oracle
 - [x] Target-specific ECP5-85 synthesis, place-and-route, resource, and timing estimate
 - [x] Six-register elastic scoring pipeline with CPU differential and routed architecture comparison
+- [x] 128-case factorial topology, queue, switching, load, buffer, bandwidth, and ECMP experiment
 
-Next: deepen topology and queue-management tail-latency experiments across a factorial workload.
+Next: integrate simulated execution acknowledgements, fills, and position feedback into the end-to-end loop.

@@ -1,0 +1,30 @@
+{
+  "schema":"network-factorial-v1","design":"full_factorial_2_level",
+  "dimensions":["spines","bandwidth_bps","buffer_bytes","background_packets","queue","switching","ecmp_seed"],
+  "case_count":128,"cases_sha256":"59e51c534b2b422792018b236dd13396b2c2d3ce8a3e66cf5db2169418ac2edc","quote_packets_per_case":6,
+  "overall":{"cases":128,"quote_offered":768,"quote_delivered":608,"quote_drop_rate":0.208333,"latency_ns":{"p50":738,"p99":37298,"samples":608},"opportunity_case_rate":0.6875,"mean_opportunities":2.0625},
+  "effects":{
+    "spines":[
+      {"level":1,"cases":64,"quote_offered":384,"quote_delivered":304,"quote_drop_rate":0.208333,"latency_ns":{"p50":738,"p99":37806,"samples":304},"opportunity_case_rate":0.6875,"mean_opportunities":2.0625},
+      {"level":2,"cases":64,"quote_offered":384,"quote_delivered":304,"quote_drop_rate":0.208333,"latency_ns":{"p50":738,"p99":25314,"samples":304},"opportunity_case_rate":0.6875,"mean_opportunities":2.0625}],
+    "bandwidth_bps":[
+      {"level":1000000000,"cases":64,"quote_offered":384,"quote_delivered":304,"quote_drop_rate":0.208333,"latency_ns":{"p50":1346,"p99":37806,"samples":304},"opportunity_case_rate":0.625,"mean_opportunities":1.875},
+      {"level":10000000000,"cases":64,"quote_offered":384,"quote_delivered":304,"quote_drop_rate":0.208333,"latency_ns":{"p50":213,"p99":3851,"samples":304},"opportunity_case_rate":0.75,"mean_opportunities":2.25}],
+    "buffer_bytes":[
+      {"level":512,"cases":64,"quote_offered":384,"quote_delivered":224,"quote_drop_rate":0.416667,"latency_ns":{"p50":223,"p99":2158,"samples":224},"opportunity_case_rate":0.5,"mean_opportunities":1.5},
+      {"level":8192,"cases":64,"quote_offered":384,"quote_delivered":384,"quote_drop_rate":0.0,"latency_ns":{"p50":842,"p99":37806,"samples":384},"opportunity_case_rate":0.875,"mean_opportunities":2.625}],
+    "background_packets":[
+      {"level":0,"cases":64,"quote_offered":384,"quote_delivered":384,"quote_drop_rate":0.0,"latency_ns":{"p50":223,"p99":2158,"samples":384},"opportunity_case_rate":1.0,"mean_opportunities":3.0},
+      {"level":8,"cases":64,"quote_offered":384,"quote_delivered":224,"quote_drop_rate":0.416667,"latency_ns":{"p50":1042,"p99":37806,"samples":224},"opportunity_case_rate":0.375,"mean_opportunities":1.125}],
+    "queue":[
+      {"level":"fifo","cases":64,"quote_offered":384,"quote_delivered":304,"quote_drop_rate":0.208333,"latency_ns":{"p50":738,"p99":37806,"samples":304},"opportunity_case_rate":0.625,"mean_opportunities":1.875},
+      {"level":"strict_priority","cases":64,"quote_offered":384,"quote_delivered":304,"quote_drop_rate":0.208333,"latency_ns":{"p50":738,"p99":9134,"samples":304},"opportunity_case_rate":0.75,"mean_opportunities":2.25}],
+    "switching":[
+      {"level":"cut_through","cases":64,"quote_offered":384,"quote_delivered":288,"quote_drop_rate":0.25,"latency_ns":{"p50":647,"p99":34526,"samples":288},"opportunity_case_rate":0.6875,"mean_opportunities":2.0625},
+      {"level":"store_and_forward","cases":64,"quote_offered":384,"quote_delivered":320,"quote_drop_rate":0.166667,"latency_ns":{"p50":738,"p99":37806,"samples":320},"opportunity_case_rate":0.6875,"mean_opportunities":2.0625}],
+    "ecmp_seed":[
+      {"level":0,"cases":64,"quote_offered":384,"quote_delivered":304,"quote_drop_rate":0.208333,"latency_ns":{"p50":738,"p99":37298,"samples":304},"opportunity_case_rate":0.6875,"mean_opportunities":2.0625},
+      {"level":11400714819323198485,"cases":64,"quote_offered":384,"quote_delivered":304,"quote_drop_rate":0.208333,"latency_ns":{"p50":738,"p99":37298,"samples":304},"opportunity_case_rate":0.6875,"mean_opportunities":2.0625}]
+  },
+  "limitations":["Factor summaries are marginal associations across this deterministic grid, not causal estimates from physical hardware.","Latency percentiles exclude dropped quotes; drop rate must be interpreted alongside latency to avoid survivorship bias.","Six quotes per case are aggregated across 128 cases and do not represent a production traffic distribution."]
+}

@@ -13,7 +13,7 @@ This work develops a deterministic research platform spanning a C++20 exchange, 
 | How does pipeline architecture affect throughput and cycle latency? | Two equivalent 32-bit scorers are routed on an ECP5-85: two registers around one expression versus six elastic arithmetic registers. | The deeper design raises nextpnr's estimate from 12.868 to 38.258 MHz and keeps initiation interval one, at the cost of latency rising from two to six cycles and 480 additional flip-flops. Physical-device performance remains unanswered. |
 | How do precision choices affect ranking? | 256 seeded 32-candidate batches compare 16/32/64-bit stage-saturating arithmetic with an unsaturated signed 128-bit oracle. | On this stress workload, pairwise concordance is 0.499661/0.998519/1.000000 and saturation is 100%/5.15%/0%; workload-specific range analysis remains necessary. |
 | When does acceleration provide an advantage? | CPU batches and RTL cycles use different boundaries and platforms. | **No measured answer.** A common workload on target hardware is required. |
-| How do topology and queue management affect tail latency? | FIFO/strict priority, store-and-forward/cut-through, and analytical cases are tested. | Semantics are validated, but no factorial tail-latency experiment has been run. |
+| How do topology and queue management affect tail latency? | A balanced 128-case grid varies spines, bandwidth, buffers, load, queue, switching, and ECMP seed. | Two spines reduce quote p99 from 37,806 to 25,314 ns; strict priority reduces it to 9,134 ns and raises opportunity survival from 62.5% to 75%. These are model-specific marginal associations. |
 
 ## Related work
 
@@ -66,6 +66,8 @@ CPU timings use `steady_clock`, two warm-ups, 15 retained samples, and isolated 
 Generic synthesis uses Yosys 0.52 with source hashes and a fixed `read_verilog; chparam; hierarchy; proc; opt; memory_map; techmap; opt; check; stat -json` flow. It sweeps scorer width and selector capacity, repeats generation byte-for-byte, and compares against a checked baseline.
 
 The end-to-end scenario schedules bid/ask messages from three venues. Six encoded packets traverse a 1 Gb/s, two-leaf/two-spine model with 50 ns propagation, 10 ns processing, and a non-congesting buffer. Source times survive delivery so ranking includes modeled quote age. The generated report is validated and compared semantically with a checked baseline.
+
+The network factorial runs every combination of seven two-level factors: one/two spines, 1/10 Gbit/s, 512/8,192-byte buffers, zero/eight background packets, FIFO/strict priority, store-and-forward/cut-through, and two ECMP seeds. Each of 128 cases offers six quotes. Marginal summaries pool 64 cases per factor level and always report quote loss beside delivered-packet percentiles.
 
 ## Results
 
@@ -145,6 +147,18 @@ The fixed scenario's largest p99 interval is synchronization after a packet reac
 
 The deterministic synthetic workload stresses the production scorer's operation order. Sixteen-bit saturation destroys useful ordering; 32-bit saturation perturbs some lower-ranked pairs without changing top-5 membership; 64-bit results match the wider oracle. Because the scorer has scenario-defined integer scales and no implicit post-multiply rescaling, this is a representable-range experiment rather than a fractional Q-format rounding study.
 
+### Factorial network sensitivity
+
+| Factor comparison | Quote p99 (ns) | Quote drop rate | Opportunity-case rate |
+|---|---:|---:|---:|
+| 1 vs 2 spines | 37,806 / 25,314 | 20.83% / 20.83% | 68.75% / 68.75% |
+| 1 vs 10 Gbit/s | 37,806 / 3,851 | 20.83% / 20.83% | 62.5% / 75.0% |
+| 512 vs 8,192-byte buffer | 2,158 / 37,806 | 41.67% / 0% | 50.0% / 87.5% |
+| FIFO vs strict priority | 37,806 / 9,134 | 20.83% / 20.83% | 62.5% / 75.0% |
+| Cut-through vs store-and-forward | 34,526 / 37,806 | 25.0% / 16.67% | 68.75% / 68.75% |
+
+Strict priority protects queued quotes but remains non-preemptive. The small-buffer p99 is heavily censored by drops, so it cannot be interpreted as a latency improvement. Cut-through likewise trades a lower delivered tail for higher loss in this prefix-forwarding abstraction. Both ECMP seeds produce the same 37,298 ns marginal p99; individual cells remain covered by a deterministic hash, but two seeds are insufficient for distributional routing claims.
+
 ## Architectural trade-offs
 
 - Ordered levels support sparse, unbounded prices but allocate and traverse pointer-rich structures; direct addressing improves locality and bounded allocation at the cost of a configured price domain.
@@ -157,13 +171,13 @@ The deterministic synthetic workload stresses the production scorer's operation 
 
 There is no live exchange connectivity, production protocol compatibility, realistic fee/rebate schedule, execution/acknowledgement loop, adverse selection model, clock synchronization, multi-participant concurrency, or empirical profitability evidence. Opportunities are simulated signals.
 
-The network omits endpoint/NIC links, packet payload ownership, dynamic routing, PFC/ECN, TCP congestion control, switch-level multicast, explicit reordering, and calibration against ns-3 or hardware. The integrated scenario is single-instrument and lossless. The congestion experiment uses only three hand-selected regimes and six quotes, without confidence intervals or workload/topology variation. Current trace points combine spine processing with downlink service, and software callbacks have no simulated duration.
+The network omits endpoint/NIC links, packet payload ownership, dynamic routing, PFC/ECN, TCP congestion control, switch-level multicast, explicit reordering, and calibration against ns-3 or hardware. The integrated scenario is single-instrument and lossless. The factorial grid is deterministic, uses six quotes per cell and two ECMP seeds, and provides no confidence intervals or physical calibration. Current trace points combine spine processing with downlink service, and software callbacks have no simulated duration.
 
 The RTL has one open ECP5 synthesis/place-and-route result but no vendor timing sign-off, power analysis, board test, pin-constrained interface, CDC analysis, formal equivalence, seed sweep, or measured cycle-to-time conversion. CPU timing has 15 samples on one unpinned hosted runner and omits performance counters, memory high-water marks, p99.9, and confidence intervals.
 
 ## Future research
 
-1. Extend the controlled congestion case into a factorial experiment across bandwidth, buffer, traffic intensity, queue discipline, and ECMP seeds; export latency CDFs and opportunity stale/miss rates.
+1. Extend the completed factorial grid with more ECMP/workload seeds, latency CDFs, interaction contrasts, and ns-3 comparison rather than relying only on marginal summaries.
 2. Add explicit decoder, reconstruction, and ranking service models or separately report wall-clock profiles; never add incompatible clock domains into one latency figure.
 3. Extend the completed integer-width experiment with explicit Q-format scales, declared rounding modes, and workload-derived ranges before studying fractional precision.
 4. Extend the completed two-architecture comparison across implementation seeds and investigate a balanced saturation-reduction tree or additional product registers.

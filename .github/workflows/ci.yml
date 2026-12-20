@@ -98,6 +98,10 @@ jobs:
           ./build/fixed_point_sensitivity --verify > fixed_point_sensitivity.json
           python3 experiments/validate_fixed_point.py fixed_point_sensitivity.json
           python3 -c "import json; assert json.load(open('experiments/reports/fixed_point_sensitivity.json')) == json.load(open('fixed_point_sensitivity.json'))"
+          cmake --build build --target network_factorial
+          ./build/network_factorial --verify | python3 experiments/analyze_network_factorial.py > network_factorial.json
+          python3 experiments/validate_network_factorial.py network_factorial.json
+          python3 -c "import json; assert json.load(open('experiments/reports/network_factorial.json')) == json.load(open('network_factorial.json'))"
       - uses: actions/upload-artifact@v4
         with:
           name: end-to-end-scenario
@@ -106,4 +110,5 @@ jobs:
             congestion_opportunity.json
             stage_latency.json
             fixed_point_sensitivity.json
+            network_factorial.json
           if-no-files-found: error
