@@ -26,3 +26,12 @@ Milestones are complete only with implementation, integration, tests, measuremen
 - [x] Research report using reproduced measurements only
 
 Next: deepen the platform with controlled congestion/opportunity experiments, stage-level latency attribution, fixed-point ranking-sensitivity analysis, and target-specific FPGA implementation where supported.
+
+## Post-roadmap research
+
+- [x] Controlled congestion-to-opportunity experiment with checked JSON evidence
+- [ ] Stage-level end-to-end latency attribution
+- [ ] Fixed-point precision and ranking-sensitivity analysis
+- [ ] Target-specific FPGA implementation where an honest supported flow is available
+
+Next: add stage-level end-to-end latency attribution without mixing simulated timestamps and wall-clock measurements.

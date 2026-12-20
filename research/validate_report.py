@@ -28,6 +28,7 @@ def main():
     benchmarks = json.loads((ROOT / "benchmarks/reports/ci_baseline.json").read_text())
     resources = json.loads((ROOT / "fpga/reports/yosys_resource_scaling.json").read_text())
     scenario = json.loads((ROOT / "scenario/reports/ci_baseline.json").read_text())
+    congestion = json.loads((ROOT / "experiments/reports/congestion_opportunity.json").read_text())
     for result in benchmarks["results"]:
         for implementation in ("optimized", "reference"):
             p50 = result[implementation]["latency"]["p50"]
@@ -37,6 +38,8 @@ def main():
         require(f"{cells:,}" in text, f"report omits cell count {cells}")
     require(str(scenario["simulation_end_ns"]) in text, "report omits scenario end time")
     require(str(scenario["fabric"]["delivered"]) in text, "report omits delivered count")
+    for case in congestion["cases"]:
+        require(f'{case["quote_latency_ns"]["p99"]:,}' in text, "report omits congestion p99")
     require("No measured answer" in text, "report must identify unanswered questions")
     require(text.count("https://") >= 7, "too few primary-source links")
     print("research report validated against checked evidence")

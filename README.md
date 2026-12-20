@@ -46,6 +46,8 @@ Milestone 8 composes the binary market-data codec and sequencing, leaf–spine d
 
 Milestone 9 consolidates architecture, verification, reproduced measurements, research questions, limitations, and primary references in `research/technical_report.md`. A validator binds its quantitative tables to the checked benchmark, synthesis, and scenario evidence.
 
+Post-roadmap research begins with a checked congestion-to-opportunity experiment that separates lossless queue-induced staleness from finite-buffer quote loss; see `docs/congestion_opportunity_experiment.md`.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones

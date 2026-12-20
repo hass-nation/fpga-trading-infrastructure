@@ -95,3 +95,10 @@
 - Bound every reported CPU p50, generic synthesis cell count, and integrated-scenario headline to checked JSON through an automated report validator.
 - Checked in the deterministic scenario baseline and made CI compare regenerated output semantically before publishing it.
 - The report explicitly records that congestion effects, stage attribution, precision sensitivity, hardware acceleration advantage, topology tail latency, target timing, and real profitability are not established by current evidence.
+
+## 2026-12-20 — Controlled congestion-to-opportunity experiment
+
+- Added three deterministic single-spine regimes using the production fabric, codec, sequence tracker, market state, and prioritizer: uncongested baseline, lossless background queueing, and finite-buffer overload.
+- Baseline quote p99 was 2,158 simulated ns with three opportunities. Lossless queueing raised p99 to 11,486 simulated ns and crossed the 3,000 ns stale threshold, leaving zero opportunities despite three valid books. Overload dropped six packets, left one valid book, and produced no cross-venue opportunity.
+- CI validates the generated schema and relations, compares it with checked JSON, and publishes it with the scenario artifact. The research report now answers the congestion question only for this fixed model.
+- The experiment has at most six quote samples per regime and does not establish physical-network behavior, production tails, or general sensitivity across workloads and topologies.

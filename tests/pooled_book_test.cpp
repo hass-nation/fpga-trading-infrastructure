@@ -21,4 +21,3 @@ int main(){PooledBook pool(90,110,20000);ReferenceBook reference;std::mt19937 rn
  check(sparse.size()==0);
  bool invalid=false;try{PooledBook bad(10,1,1);}catch(const std::invalid_argument&){invalid=true;}check(invalid);
 }
-

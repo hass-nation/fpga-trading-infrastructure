@@ -8,7 +8,7 @@ This work develops a deterministic research platform spanning a C++20 exchange, 
 
 | Question | Current evidence | Answer supported by this repository |
 |---|---|---|
-| How does data-centre congestion affect detection? | Finite-buffer microburst tests establish deterministic drops; the integrated scenario is lossless. | **No measured answer.** A parameter sweep linking queue delay/drop to missed or stale opportunities is still required. |
+| How does data-centre congestion affect detection? | A controlled three-regime simulation compares baseline, lossless queueing, and finite-buffer overload. | In this fixed model, queueing raised quote p99 from 2,158 to 11,486 ns and made all three baseline opportunities stale; overload left one valid book and no opportunity. Broader workload sensitivity remains unmeasured. |
 | Which stages dominate end-to-end latency? | Per-hop timestamps exist, but no full-stage latency distribution is collected. | **No measured answer.** The 1650 ns end time is simulated schedule time, not a component attribution or wall-clock measurement. |
 | How does pipeline architecture affect throughput and cycle latency? | Elastic scorer behavior is simulated; alternative pipelines are not implemented. | **No measured answer.** RTL correctness does not establish clock rate, initiation interval on a device, or comparative architecture performance. |
 | How do precision choices affect ranking? | Saturation boundaries are differentially checked; generic cells are swept across widths. | Correctness at the implemented width is supported. Ranking sensitivity under quantization is **not yet measured**. |
@@ -98,6 +98,16 @@ The scorer grows superlinearly because generic mapping expands arithmetic into B
 
 All 6 offered packets are delivered and decoded with zero drops or sequence rejection. Venue arrival times are 1346, 1142, and 1650 ns for source times 0, 100, and 200 ns respectively. Three valid books produce three opportunities. Age and execution-latency penalties rank venue 3→2 first even though venue 1→2 has the largest gross spread. This shows that network-derived age reaches the decision function; it does not show congestion impact or executable profit.
 
+### Controlled congestion experiment
+
+| Regime | Quote p99 (ns) | Fabric drops | Valid books | Opportunities |
+|---|---:|---:|---:|---:|
+| Baseline | 2,158 | 0 | 3 | 3 |
+| Lossless queued | 11,486 | 0 | 3 | 0 |
+| Finite-buffer overload | 1,042 | 6 | 1 | 0 |
+
+The lossless comparison shows the modeled mechanism requested by the first research question: queueing alone delayed complete quote delivery beyond the 3,000 ns stale threshold, eliminating the baseline signals. Overload prevented reconstruction of two venue books. The overload survivor p99 is lower because dropped observations are absent; this is censoring, not improvement. Each regime has at most six quote samples, so the result is a deterministic case study rather than a production tail estimate or a general congestion law.
+
 ## Architectural trade-offs
 
 - Ordered levels support sparse, unbounded prices but allocate and traverse pointer-rich structures; direct addressing improves locality and bounded allocation at the cost of a configured price domain.
@@ -110,13 +120,13 @@ All 6 offered packets are delivered and decoded with zero drops or sequence reje
 
 There is no live exchange connectivity, production protocol compatibility, realistic fee/rebate schedule, execution/acknowledgement loop, adverse selection model, clock synchronization, multi-participant concurrency, or empirical profitability evidence. Opportunities are simulated signals.
 
-The network omits endpoint/NIC links, packet payload ownership, dynamic routing, PFC/ECN, TCP congestion control, switch-level multicast, explicit reordering, and calibration against ns-3 or hardware. The integrated scenario is single-instrument and lossless.
+The network omits endpoint/NIC links, packet payload ownership, dynamic routing, PFC/ECN, TCP congestion control, switch-level multicast, explicit reordering, and calibration against ns-3 or hardware. The integrated scenario is single-instrument and lossless. The congestion experiment uses only three hand-selected regimes and six quotes, without confidence intervals or workload/topology variation.
 
 The RTL has no target-specific synthesis, place-and-route, clock constraint, static timing analysis, power analysis, board test, CDC analysis, formal equivalence, or measured cycle-to-time conversion. Generic cell counts cannot support physical claims. CPU timing has 15 samples on one unpinned hosted runner and omits performance counters, memory high-water marks, p99.9, and confidence intervals.
 
 ## Future research
 
-1. Add a factorial experiment across bandwidth, buffer, traffic intensity, queue discipline, and ECMP seeds; export latency CDFs and opportunity stale/miss rates.
+1. Extend the controlled congestion case into a factorial experiment across bandwidth, buffer, traffic intensity, queue discipline, and ECMP seeds; export latency CDFs and opportunity stale/miss rates.
 2. Add stage timestamps from source encoding through reconstruction and ranking, then attribute end-to-end distributions without mixing simulated and wall-clock time.
 3. Implement 16/32/64-bit quantization experiments against a high-precision oracle and measure rank correlation, saturation, and decision disagreement.
 4. Map scorer and alternative selectors to a named supported FPGA, run place-and-route under declared constraints, and report achieved timing and resources without extrapolation.

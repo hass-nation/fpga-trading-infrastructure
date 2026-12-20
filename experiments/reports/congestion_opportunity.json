@@ -1,0 +1,8 @@
+{
+  "schema": "congestion-opportunity-v1",
+  "cases": [
+    {"name": "baseline", "buffer_bytes": 4096, "background_packets": 0, "fabric": {"offered": 6, "delivered": 6, "dropped": 0}, "quote_delivered": 6, "quote_rejected": 0, "observation_ns": 2258, "quote_latency_ns": {"p50": 1346, "p99": 2158, "samples": [738, 842, 1346, 1450, 1854, 2158]}, "valid_books": 3, "opportunities": 3},
+    {"name": "queued", "buffer_bytes": 4096, "background_packets": 4, "fabric": {"offered": 10, "delivered": 10, "dropped": 0}, "quote_delivered": 6, "quote_rejected": 0, "observation_ns": 11586, "quote_latency_ns": {"p50": 10674, "p99": 11486, "samples": [738, 1042, 10674, 10978, 11182, 11486]}, "valid_books": 3, "opportunities": 0},
+    {"name": "overload", "buffer_bytes": 512, "background_packets": 4, "fabric": {"offered": 10, "delivered": 4, "dropped": 6}, "quote_delivered": 2, "quote_rejected": 0, "observation_ns": 1242, "quote_latency_ns": {"p50": 738, "p99": 1042, "samples": [738, 1042]}, "valid_books": 1, "opportunities": 0}
+  ]
+}
