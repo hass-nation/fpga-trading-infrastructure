@@ -137,3 +137,10 @@
 - Strict priority reduced delivered-quote p99 from 37,806 to 9,134 simulated ns and increased opportunity survival from 62.5% to 75% of cases without changing marginal loss.
 - Tenfold bandwidth reduced p99 from 37,806 to 3,851 ns; two spines reduced it to 25,314 ns. The two ECMP seeds had identical marginal results in this balanced grid.
 - A 512-byte buffer's apparent 2,158 ns p99 is censored by 41.67% quote loss. Documentation and machine validation require drop and opportunity rates beside delivered-packet latency.
+
+## Execution feedback integration
+
+- Added a reusable execution tracker that rejects duplicate acknowledgements, pre-acknowledgement fills, overfills, and position overflow while recording deterministic position transitions.
+- The end-to-end runner now submits the top opportunity's buy and sell IOC legs to real exchange books. Two requests, two acknowledgements, and two fills traverse the same leaf-spine fabric as market data.
+- Both ten-unit legs fill: position moves from 4 to 14 on the buy feedback and returns to 4 on the sell feedback. The second fill arrives at 4,286 simulated ns, leaving 534 ns of interim directional exposure.
+- This deterministic happy path has fixed liquidity and no rejection, partial fill, cancel/replace, hedge policy, adverse selection, or recovery from a lost execution message.

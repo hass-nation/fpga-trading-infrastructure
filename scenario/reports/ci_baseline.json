@@ -1,8 +1,9 @@
 {
-  "schema_version": 1,
-  "scenario": "deterministic_cross_venue",
-  "simulation_end_ns": 1650,
-  "fabric": {"offered": 6, "delivered": 6, "dropped": 0},
+  "schema_version": 2,
+  "scenario": "deterministic_cross_venue_execution",
+  "simulation_end_ns": 4286,
+  "decision_time_ns": 1650,
+  "fabric": {"offered": 12, "delivered": 12, "dropped": 0},
   "market_data": {"decoded": 6, "rejected": 0},
   "books": [
     {"venue": 1, "instrument": 7, "bid": 99, "bid_quantity": 20, "ask": 101, "ask_quantity": 15, "source_time_ns": 0, "arrival_time_ns": 1346, "valid": true},
@@ -13,5 +14,16 @@
     {"instrument": 7, "buy_venue": 3, "sell_venue": 2, "quantity": 10, "gross_profit": 10, "fees": 0, "net_profit": 10, "score": -1810, "estimated_completion_ns": 1900, "expires_ns": 2150, "saturated": false},
     {"instrument": 7, "buy_venue": 1, "sell_venue": 3, "quantity": 15, "gross_profit": 15, "fees": 0, "net_profit": 15, "score": -1815, "estimated_completion_ns": 1800, "expires_ns": 2150, "saturated": false},
     {"instrument": 7, "buy_venue": 1, "sell_venue": 2, "quantity": 10, "gross_profit": 30, "fees": 0, "net_profit": 30, "score": -1920, "estimated_completion_ns": 1950, "expires_ns": 2150, "saturated": false}
-  ]
+  ],
+  "execution": {
+    "initial_position": 4, "final_position": 4,
+    "acknowledgements": [
+      {"client_order_id": 1001, "venue": 3, "accepted": true, "received_ns": 3240},
+      {"client_order_id": 1002, "venue": 2, "accepted": true, "received_ns": 3774}
+    ],
+    "fills": [
+      {"client_order_id": 1001, "venue": 3, "instrument": 7, "side": "buy", "price": 103, "quantity": 10, "resulting_position": 14, "received_ns": 3752},
+      {"client_order_id": 1002, "venue": 2, "instrument": 7, "side": "sell", "price": 104, "quantity": 10, "resulting_position": 4, "received_ns": 4286}
+    ]
+  }
 }

@@ -59,4 +59,4 @@ A 128-case full-factorial network experiment measures delivered-quote tails, dro
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
-Integrate execution acknowledgements, fills, and position feedback, then investigate broader ECMP seed and pipeline architecture sweeps. No physical FPGA performance claims are made without device measurements.
+The integrated scenario now submits both legs of its best opportunity to real exchange books, returns separate acknowledgements and fills through the fabric, and feeds fill-driven positions back into market state. Next, investigate partial-fill and leg-risk policies plus broader ECMP seed sweeps. No physical FPGA performance claims are made without device measurements.

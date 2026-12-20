@@ -2,7 +2,7 @@
 
 ## Abstract
 
-This work develops a deterministic research platform spanning a C++20 exchange, binary market data, a discrete-event leaf–spine fabric, multi-venue opportunity prioritization, and synthesizable SystemVerilog. Its purpose is to study architecture and verification—not to claim live-trading profitability or physical FPGA performance. The exchange is checked against an independent matcher over 50,000 seeded events. CPU and RTL scoring share defined signed saturating arithmetic and are compared over 512 generated vectors under randomized backpressure and reset. A generic Yosys sweep measures elaborated logic scaling, while a reproducible CPU harness retains raw timing samples and environment metadata. On one four-thread Linux CI runner, the optimized book processed a 2,000-event batch at 324,322 ns p50 versus 1,209,439 ns for the linear oracle. The two opportunity implementations were effectively tied for the tested 20-ranking batch. Routing equivalent two- and six-register scorers on an ECP5-85 raises the open-flow estimate from 12.868 to 38.258 MHz at the cost of four cycles and 480 flip-flops. The end-to-end scenario delivered six encoded updates, reconstructed three books, and ranked three opportunities at simulated time 1650 ns. Controlled experiments cover congestion mechanisms, stage attribution, and integer-width ranking sensitivity; physical hardware performance, acceleration advantage, and broad workload generalization remain open.
+This work develops a deterministic research platform spanning a C++20 exchange, binary market data, a discrete-event leaf–spine fabric, multi-venue opportunity prioritization, execution feedback, and synthesizable SystemVerilog. Its purpose is to study architecture and verification—not to claim live-trading profitability or physical FPGA performance. The exchange is checked against an independent matcher over 50,000 seeded events. CPU and RTL scoring share defined signed saturating arithmetic and are compared over 512 generated vectors under randomized backpressure and reset. A generic Yosys sweep measures elaborated logic scaling, while a reproducible CPU harness retains raw timing samples and environment metadata. On one four-thread Linux CI runner, the optimized book processed a 2,000-event batch at 324,322 ns p50 versus 1,209,439 ns for the linear oracle. The two opportunity implementations were effectively tied for the tested 20-ranking batch. Routing equivalent two- and six-register scorers on an ECP5-85 raises the open-flow estimate from 12.868 to 38.258 MHz at the cost of four cycles and 480 flip-flops. The end-to-end scenario delivers six market-data packets, then two orders, two acknowledgements, and two fills; both legs reconcile position at simulated time 4286 ns. Controlled experiments cover congestion mechanisms, stage attribution, and integer-width ranking sensitivity; physical hardware performance, acceleration advantage, and broad workload generalization remain open.
 
 ## Research questions
 
@@ -33,7 +33,7 @@ orders -> exchange book -> 38-byte updates -> leaf-spine fabric
        -> generated score vectors -> RTL scorer/top-K verification
 ```
 
-The integrated runner uses the codec, sequence tracker, fabric, market state, and CPU prioritizer directly. FPGA verification remains a parallel differential path rather than pretending that an RTL simulator is a deployable inline accelerator.
+The integrated runner uses the codec, sequence tracker, fabric, market state, CPU prioritizer, exchange matcher, and execution tracker directly. FPGA verification remains a parallel differential path rather than pretending that an RTL simulator is a deployable inline accelerator.
 
 ## Exchange and market data
 
@@ -65,7 +65,7 @@ CPU timings use `steady_clock`, two warm-ups, 15 retained samples, and isolated 
 
 Generic synthesis uses Yosys 0.52 with source hashes and a fixed `read_verilog; chparam; hierarchy; proc; opt; memory_map; techmap; opt; check; stat -json` flow. It sweeps scorer width and selector capacity, repeats generation byte-for-byte, and compares against a checked baseline.
 
-The end-to-end scenario schedules bid/ask messages from three venues. Six encoded packets traverse a 1 Gb/s, two-leaf/two-spine model with 50 ns propagation, 10 ns processing, and a non-congesting buffer. Source times survive delivery so ranking includes modeled quote age. The generated report is validated and compared semantically with a checked baseline.
+The end-to-end scenario schedules bid/ask messages from three venues. Six encoded packets traverse a 1 Gb/s, two-leaf/two-spine model with 50 ns propagation, 10 ns processing, and a non-congesting buffer. Source times survive delivery so ranking includes modeled quote age. At decision time, the highest-ranked pair produces two IOC requests against pre-seeded real exchange books. Separate acknowledgement and fill packets return over the fabric, and fill receipt—not order submission—changes position. The generated report is validated and compared semantically with a checked baseline.
 
 The network factorial runs every combination of seven two-level factors: one/two spines, 1/10 Gbit/s, 512/8,192-byte buffers, zero/eight background packets, FIFO/strict priority, store-and-forward/cut-through, and two ECMP seeds. Each of 128 cases offers six quotes. Marginal summaries pool 64 cases per factor level and always report quote loss beside delivered-packet percentiles.
 
@@ -112,7 +112,7 @@ Both dynamic-operand/weight implementations meet their declared seed-1 constrain
 
 ### Integrated scenario
 
-All 6 offered packets are delivered and decoded with zero drops or sequence rejection. Venue arrival times are 1346, 1142, and 1650 ns for source times 0, 100, and 200 ns respectively. Three valid books produce three opportunities. Age and execution-latency penalties rank venue 3→2 first even though venue 1→2 has the largest gross spread. This shows that network-derived age reaches the decision function; it does not show congestion impact or executable profit.
+All 12 offered packets are delivered with zero drops: six market-data updates plus two orders, two acknowledgements, and two fills. Venue quote arrival times are 1346, 1142, and 1650 ns for source times 0, 100, and 200 ns respectively. Three valid books produce three opportunities. Age and execution-latency penalties rank venue 3→2 first even though venue 1→2 has the largest gross spread. The ten-unit buy fill changes position 4→14 at 3,752 ns, and the sell fill restores it to 4 at 4,286 ns, creating 534 ns of interim exposure. The scorer estimated 1,900 ns completion because its venue-latency term omits request/feedback network traversal; it is therefore a ranking feature, not a calibrated fill-time forecast.
 
 ### Controlled congestion experiment
 
@@ -169,7 +169,7 @@ Strict priority protects queued quotes but remains non-preemptive. The small-buf
 
 ## Limitations
 
-There is no live exchange connectivity, production protocol compatibility, realistic fee/rebate schedule, execution/acknowledgement loop, adverse selection model, clock synchronization, multi-participant concurrency, or empirical profitability evidence. Opportunities are simulated signals.
+There is no live exchange connectivity, production protocol compatibility, realistic fee/rebate schedule, adverse selection model, clock synchronization, multi-participant concurrency, or empirical profitability evidence. The execution loop is a deterministic happy path with pre-seeded liquidity; it omits rejection, partial fills, cancellation, hedging, message recovery, and calibrated queue position. Opportunities and fills are simulated signals.
 
 The network omits endpoint/NIC links, packet payload ownership, dynamic routing, PFC/ECN, TCP congestion control, switch-level multicast, explicit reordering, and calibration against ns-3 or hardware. The integrated scenario is single-instrument and lossless. The factorial grid is deterministic, uses six quotes per cell and two ECMP seeds, and provides no confidence intervals or physical calibration. Current trace points combine spine processing with downlink service, and software callbacks have no simulated duration.
 
@@ -182,7 +182,7 @@ The RTL has one open ECP5 synthesis/place-and-route result but no vendor timing 
 3. Extend the completed integer-width experiment with explicit Q-format scales, declared rounding modes, and workload-derived ranges before studying fractional precision.
 4. Extend the completed two-architecture comparison across implementation seeds and investigate a balanced saturation-reduction tree or additional product registers.
 5. Compare sequential, elastic pipelined, comparator-tree, and sorting-network architectures using identical vectors and explicit initiation interval/cycle latency.
-6. Extend integration through simulated order submission, exchange acknowledgement, fills, and position feedback; keep profitability claims out of scope without market-calibrated execution evidence.
+6. Introduce partial-fill and rejection schedules, measure leg-risk duration, and compare cancel-versus-hedge policies; keep profitability claims out of scope without market-calibrated execution evidence.
 7. Reproduce selected fabric cases in ns-3 and document both agreement and abstraction-driven divergence.
 
 ## References

@@ -4,7 +4,9 @@
 
 1. Three venues emit bid and ask updates through the fixed 38-byte little-endian market-data codec and an independent sequence tracker per feed.
 2. Six encoded updates traverse the leaf–spine fabric as packets. Serialization, propagation, switch processing, ECMP selection, queueing, and delivery timestamps therefore use the network simulator.
-3. Complete two-sided quotes enter `MarketState`; the CPU `Prioritizer` applies position, displayed-liquidity, staleness, execution-latency, and top-K rules at the final simulation time.
+3. Complete two-sided quotes enter `MarketState`; the CPU `Prioritizer` applies position, displayed-liquidity, staleness, execution-latency, and top-K rules at decision time 1,650 ns.
+4. The best opportunity becomes two IOC orders sent through the fabric to venue-specific `exchange::Book` matchers. Separate acknowledgement and fill packets return to the strategy host.
+5. `ExecutionTracker` validates lifecycle ordering and overfill bounds. Each received fill updates both its position ledger and `MarketState`.
 
 Run and validate the versioned JSON report with:
 
@@ -15,10 +17,12 @@ cmake --build build --target end_to_end_scenario
 python3 scenario/validate_output.py end_to_end.json
 ```
 
-The built-in verification checks packet and decoder counts, feed sequence state, positive modeled delivery latency, valid reconstructed books, opportunity count, and deterministic best-ranked venue pair. The Python validator independently parses the artifact and checks its schema and core invariants. CI compares it semantically with `scenario/reports/ci_baseline.json` and publishes the report as `end-to-end-scenario`.
+The built-in verification additionally requires two accepted acknowledgements, two ten-unit fills, an interim position change, and final position reconciliation. The Python validator independently checks the same cross-leg invariants. CI compares the artifact semantically with `scenario/reports/ci_baseline.json`.
 
 Source timestamps are retained when packets arrive, so the scorer sees quote age caused by the simulated schedule and network. In this scenario the age and execution-latency penalties intentionally make the highest raw-spread pair rank below fresher alternatives. This is useful integration evidence, not a claim that these weights are suitable for trading.
 
 ## Scope and limitations
 
-The scenario is fixed and single-instrument. Packet payload bytes are captured by the delivery callback because the current fabric packet type records metadata rather than owning a payload. Feeds contain one bid/ask pair each, the buffer is deliberately large enough to avoid loss, and there is no recovery workflow, order execution, feedback into positions, production protocol, live venue data, clock synchronization model, or hardware datapath in this runner. Profits and scores are integer simulation outputs, not executable prices or returns.
+The buy fill arrives at 3,752 ns and moves position from 4 to 14; the sell fill arrives at 4,286 ns and restores position to 4. Thus this one schedule exposes the strategy directionally for 534 simulated ns. The scorer's 1,900 ns estimated completion excludes request/response network traversal and is not a fill-time predictor.
+
+The scenario is fixed, lossless, and single-instrument with pre-seeded liquidity. It has no partial fills, rejection path, cancel/replace, legging policy, message-loss recovery, queue-position model, adverse selection, market impact, production protocol, synchronized clocks, or hardware datapath. Callback-captured payloads and integer profits remain simulation constructs, not executable prices or returns.

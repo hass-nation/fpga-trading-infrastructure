@@ -1,6 +1,8 @@
 #include "binary_codec.hpp"
+#include "execution.hpp"
 #include "fabric.hpp"
 #include "opportunity.hpp"
+#include "order_book.hpp"
 #include <array>
 #include <iostream>
 #include <map>
@@ -25,6 +27,10 @@ struct Result {
  std::uint64_t decoded{}, rejected{};
  std::map<trading::VenueId, FeedState> feeds;
  std::vector<trading::Opportunity> opportunities;
+ std::vector<trading::ExecutionAcknowledgement> acknowledgements;
+ std::vector<trading::ExecutionFill> fills;
+ trading::Value initial_position{}, final_position{};
+ std::uint64_t decision_time{};
 };
 
 void require(bool condition, std::string_view message) {
@@ -98,8 +104,7 @@ Result run_scenario() {
   }
  }
  simulator.run();
- result.fabric = fabric.stats();
- result.simulation_end = simulator.now();
+ result.decision_time = simulator.now();
 
  PrioritizerConfig prioritizer;
  prioritizer.risk = {20, 100};
@@ -108,12 +113,66 @@ Result run_scenario() {
  prioritizer.opportunity_ttl_ns = 500;
  prioritizer.top_k = 4;
  market.set_position(7, 4);
+ result.initial_position = market.position(7);
  result.opportunities = Prioritizer(prioritizer).rank(market, simulator.now());
+ require(!result.opportunities.empty(), "no opportunity to execute");
+
+ ExecutionTracker tracker;
+ tracker.set_position(7, result.initial_position);
+ std::map<VenueId, exchange::Book> venue_books;
+ venue_books.try_emplace(2);
+ venue_books.try_emplace(3);
+ venue_books.at(2).submit_order({9002, 104, 10, 900, exchange::Side::buy});
+ venue_books.at(3).submit_order({9003, 103, 10, 900, exchange::Side::sell});
+
+ const auto& selected = result.opportunities.front();
+ const std::array orders{
+  ExecutionOrder{1001, selected.buy_venue, selected.instrument, ExecutionSide::buy,
+                 selected.buy_price, selected.quantity},
+  ExecutionOrder{1002, selected.sell_venue, selected.instrument, ExecutionSide::sell,
+                 selected.sell_price, selected.quantity},
+ };
+ for (const auto& order : orders) tracker.register_order(order);
+
+ constexpr std::uint32_t strategy_host = 3;
+ for (const auto& order : orders) {
+  network::Packet request{packet_id++, 10'000 + order.client_order_id, strategy_host, order.venue - 1, 48};
+  fabric.send(request, [&, order](const network::Packet&) {
+   exchange::Order exchange_order{exchange::I(order.client_order_id), order.price, order.quantity, 42,
+    order.side == ExecutionSide::buy ? exchange::Side::buy : exchange::Side::sell,
+    exchange::OrderType::limit, exchange::TimeInForce::ioc};
+   auto match = venue_books.at(order.venue).submit_order(exchange_order);
+   const bool accepted = match.state != exchange::OrderState::rejected;
+   const auto processing_delay = market.venue(order.venue).execution_latency_ns;
+   simulator.schedule_after(processing_delay, [&, order, accepted, fills = match.fills] {
+    network::Packet acknowledgement{packet_id++, 20'000 + order.client_order_id,
+     order.venue - 1, strategy_host, 32};
+    fabric.send(acknowledgement, [&, order, accepted](const network::Packet& delivered) {
+     tracker.acknowledge(order.client_order_id, accepted, delivered.trace.back().time);
+    });
+    for (const auto& matched : fills) {
+     network::Packet fill_packet{packet_id++, 20'000 + order.client_order_id,
+      order.venue - 1, strategy_host, 48};
+     fabric.send(fill_packet, [&, order, matched](const network::Packet& delivered) {
+      const auto& fill = tracker.fill(order.client_order_id, matched.price, matched.qty,
+                                      delivered.trace.back().time);
+      market.set_position(fill.instrument, fill.resulting_position);
+     });
+    }
+   });
+  });
+ }
+ simulator.run();
+ result.fabric = fabric.stats();
+ result.simulation_end = simulator.now();
+ result.acknowledgements = tracker.acknowledgements();
+ result.fills = tracker.fills();
+ result.final_position = market.position(7);
  return result;
 }
 
 void verify(const Result& result) {
- require(result.fabric.offered == 6 && result.fabric.delivered == 6 && result.fabric.dropped == 0,
+ require(result.fabric.offered == 12 && result.fabric.delivered == 12 && result.fabric.dropped == 0,
   "unexpected fabric counters");
  require(result.decoded == 6 && result.rejected == 0 && result.feeds.size() == 3,
   "unexpected feed counters");
@@ -125,11 +184,22 @@ void verify(const Result& result) {
  require(result.opportunities.size() == 3, "unexpected opportunity count");
  require(result.opportunities.front().buy_venue == 3 && result.opportunities.front().sell_venue == 2,
   "unexpected top opportunity");
+ require(result.acknowledgements.size() == 2 && result.fills.size() == 2,
+  "unexpected execution feedback");
+ require(result.acknowledgements[0].accepted && result.acknowledgements[1].accepted,
+  "execution rejected");
+ require(result.fills[0].quantity == 10 && result.fills[1].quantity == 10,
+  "unexpected fill quantity");
+ require(result.initial_position == 4 && result.final_position == 4,
+  "position feedback did not reconcile");
+ require(result.fills[0].resulting_position != result.initial_position,
+  "fill did not update position");
 }
 
 void write_json(const Result& result) {
- std::cout << "{\n  \"schema_version\": 1,\n  \"scenario\": \"deterministic_cross_venue\",\n"
+ std::cout << "{\n  \"schema_version\": 2,\n  \"scenario\": \"deterministic_cross_venue_execution\",\n"
            << "  \"simulation_end_ns\": " << result.simulation_end << ",\n"
+           << "  \"decision_time_ns\": " << result.decision_time << ",\n"
            << "  \"fabric\": {\"offered\": " << result.fabric.offered
            << ", \"delivered\": " << result.fabric.delivered
            << ", \"dropped\": " << result.fabric.dropped << "},\n"
@@ -162,7 +232,30 @@ void write_json(const Result& result) {
             << ", \"expires_ns\": " << opportunity.expires_ns
             << ", \"saturated\": " << (opportunity.saturated ? "true" : "false") << "}";
  }
- std::cout << "\n  ]\n}\n";
+ std::cout << "\n  ],\n  \"execution\": {\n    \"initial_position\": " << result.initial_position
+           << ", \"final_position\": " << result.final_position << ",\n    \"acknowledgements\": [\n";
+ first = true;
+ for (const auto& acknowledgement : result.acknowledgements) {
+  if (!first) std::cout << ",\n";
+  first = false;
+  std::cout << "      {\"client_order_id\": " << acknowledgement.client_order_id
+            << ", \"venue\": " << acknowledgement.venue
+            << ", \"accepted\": " << (acknowledgement.accepted ? "true" : "false")
+            << ", \"received_ns\": " << acknowledgement.received_ns << "}";
+ }
+ std::cout << "\n    ],\n    \"fills\": [\n";
+ first = true;
+ for (const auto& fill : result.fills) {
+  if (!first) std::cout << ",\n";
+  first = false;
+  std::cout << "      {\"client_order_id\": " << fill.client_order_id
+            << ", \"venue\": " << fill.venue << ", \"instrument\": " << fill.instrument
+            << ", \"side\": \"" << (fill.side == trading::ExecutionSide::buy ? "buy" : "sell")
+            << "\", \"price\": " << fill.price << ", \"quantity\": " << fill.quantity
+            << ", \"resulting_position\": " << fill.resulting_position
+            << ", \"received_ns\": " << fill.received_ns << "}";
+ }
+ std::cout << "\n    ]\n  }\n}\n";
 }
 }
 
