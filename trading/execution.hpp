@@ -3,6 +3,7 @@
 #include <limits>
 #include <map>
 #include <stdexcept>
+#include <unordered_set>
 #include <vector>
 
 namespace trading {
@@ -45,6 +46,19 @@ inline ExecutionOrder residual_hedge(std::uint64_t client_order_id, VenueId venu
          difference > 0 ? ExecutionSide::sell : ExecutionSide::buy,
          price, difference > 0 ? difference : -difference};
 }
+
+class FeedbackDeduplicator {
+ std::unordered_set<std::uint64_t> seen_;
+ std::size_t duplicates_{};
+public:
+ bool accept(std::uint64_t message_id) {
+  if (!message_id) throw std::invalid_argument("invalid feedback message ID");
+  if (!seen_.insert(message_id).second) { ++duplicates_; return false; }
+  return true;
+ }
+ std::size_t accepted() const { return seen_.size(); }
+ std::size_t duplicates() const { return duplicates_; }
+};
 
 class ExecutionTracker {
  struct State { ExecutionOrder order; Value remaining{}; bool acknowledged{}, accepted{}; };

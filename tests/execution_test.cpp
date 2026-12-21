@@ -16,6 +16,9 @@ int main() {
  const auto hedge = residual_hedge(13, 1, 7, 4, 10, 99);
  check(hedge.side == ExecutionSide::sell && hedge.quantity == 6);
  check(residual_hedge(14, 1, 7, 4, 4, 99).quantity == 0);
+ FeedbackDeduplicator deduplicator;
+ check(deduplicator.accept(101) && !deduplicator.accept(101));
+ check(deduplicator.accepted() == 1 && deduplicator.duplicates() == 1);
  bool bad = false;
  try { tracker.fill(12, 104, 1, 160); } catch (const std::logic_error&) { bad = true; }
  check(bad);

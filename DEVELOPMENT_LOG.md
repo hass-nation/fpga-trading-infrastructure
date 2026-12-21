@@ -152,3 +152,11 @@
 - The partial hedge neutralizes six units after 2,686 ns of exposure and pays 30 units of slippage; full sell rejection requires a ten-unit hedge, 2,174 ns of exposure, and 50 units of slippage.
 - Cancel-only retains positions 10 and 14 respectively. Its negative cash balance is not reported as profit because the residual inventory has no marked valuation.
 - The experiment does not cover hedge rejection, execution-message loss, dynamic prices, queue position, market impact, or recovery retries.
+
+## Bounded execution recovery
+
+- Added feedback message-ID deduplication plus a four-case recovery experiment over the production fabric: lost-then-recovered feedback, duplicate feedback, rejected primary hedge with fallback, and total feedback loss.
+- Venue-side client-order journaling makes retries idempotent. Two requests after initial feedback loss cause one venue execution, while duplicate ACK/fill pairs produce one position update and two duplicate suppressions.
+- A rejected hedge falls back to a second venue and reconciles position. Three fully lost response attempts exhaust the configured bound without executing more than once.
+- Exhaustion exposes state uncertainty rather than hiding it: the strategy observes position 14 while the venue's executed truth is 4. Blind additional hedging would risk reversing exposure.
+- Loss is injected after fabric delivery. Durable sessions, crash/restart recovery, real gap requests, cancel-on-disconnect, and operator workflows remain out of scope.

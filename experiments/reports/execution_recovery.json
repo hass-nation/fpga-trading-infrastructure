@@ -1,0 +1,10 @@
+{
+  "schema": "execution-recovery-v1",
+  "max_attempts": 3,
+  "cases": [
+    {"name": "lost_then_recovered", "fabric": {"offered": 6, "delivered": 6, "dropped": 0}, "requests": 2, "retries": 1, "venue_executions": 1, "rejected_orders": 0, "feedback_lost": 2, "duplicate_feedback": 0, "accepted_feedback": 2, "observed_position": 4, "actual_position": 4, "recovered": true, "exhausted": false, "completion_ns": 4304},
+    {"name": "duplicate_feedback", "fabric": {"offered": 5, "delivered": 5, "dropped": 0}, "requests": 1, "retries": 0, "venue_executions": 1, "rejected_orders": 0, "feedback_lost": 0, "duplicate_feedback": 2, "accepted_feedback": 2, "observed_position": 4, "actual_position": 4, "recovered": true, "exhausted": false, "completion_ns": 2792},
+    {"name": "rejected_then_fallback", "fabric": {"offered": 5, "delivered": 5, "dropped": 0}, "requests": 2, "retries": 1, "venue_executions": 1, "rejected_orders": 1, "feedback_lost": 0, "duplicate_feedback": 0, "accepted_feedback": 3, "observed_position": 4, "actual_position": 4, "recovered": true, "exhausted": false, "completion_ns": 3792},
+    {"name": "loss_exhausted", "fabric": {"offered": 9, "delivered": 9, "dropped": 0}, "requests": 3, "retries": 2, "venue_executions": 1, "rejected_orders": 0, "feedback_lost": 6, "duplicate_feedback": 0, "accepted_feedback": 0, "observed_position": 14, "actual_position": 4, "recovered": false, "exhausted": true, "completion_ns": 6456}
+  ]
+}

@@ -37,5 +37,6 @@ Next: deepen the platform with controlled congestion/opportunity experiments, st
 - [x] 128-case factorial topology, queue, switching, load, buffer, bandwidth, and ECMP experiment
 - [x] Simulated order submission, exchange acknowledgements, fills, and position feedback
 - [x] Partial-fill and rejected-leg experiment with cancel-only and residual-hedge policies
+- [x] Hedge rejection, feedback loss/duplication, idempotent retry, and bounded recovery
 
-Next: model hedge rejection, execution-message loss, and bounded recovery policies.
+Next: add durable execution-session sequencing, restart recovery, and explicit operator escalation.

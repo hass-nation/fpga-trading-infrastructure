@@ -106,6 +106,10 @@ jobs:
           ./build/leg_risk --verify > leg_risk.json
           python3 experiments/validate_leg_risk.py leg_risk.json
           python3 -c "import json; assert json.load(open('experiments/reports/leg_risk.json')) == json.load(open('leg_risk.json'))"
+          cmake --build build --target execution_recovery
+          ./build/execution_recovery --verify > execution_recovery.json
+          python3 experiments/validate_execution_recovery.py execution_recovery.json
+          python3 -c "import json; assert json.load(open('experiments/reports/execution_recovery.json')) == json.load(open('execution_recovery.json'))"
       - uses: actions/upload-artifact@v4
         with:
           name: end-to-end-scenario
@@ -116,4 +120,5 @@ jobs:
             fixed_point_sensitivity.json
             network_factorial.json
             leg_risk.json
+            execution_recovery.json
           if-no-files-found: error
