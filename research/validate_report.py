@@ -35,6 +35,7 @@ def main():
     factorial = json.loads((ROOT / "experiments/reports/network_factorial.json").read_text())
     leg_risk = json.loads((ROOT / "experiments/reports/leg_risk.json").read_text())
     recovery = json.loads((ROOT / "experiments/reports/execution_recovery.json").read_text())
+    session = json.loads((ROOT / "experiments/reports/execution_session.json").read_text())
     for result in benchmarks["results"]:
         for implementation in ("optimized", "reference"):
             p50 = result[implementation]["latency"]["p50"]
@@ -63,6 +64,9 @@ def main():
             require(str(case["hedge_slippage"]) in text, "report omits hedge slippage")
     for case in recovery["cases"]:
         require(f'{case["completion_ns"]:,}' in text, "report omits recovery completion time")
+    require(str(session["record_bytes"]) in text, "report omits session record size")
+    for case in session["cases"]:
+        require(str(case["expected_sequence"]) in text, "report omits session sequence")
     require("No measured answer" in text, "report must identify unanswered questions")
     require(text.count("https://") >= 7, "too few primary-source links")
     print("research report validated against checked evidence")

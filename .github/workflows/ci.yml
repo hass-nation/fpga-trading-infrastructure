@@ -110,6 +110,10 @@ jobs:
           ./build/execution_recovery --verify > execution_recovery.json
           python3 experiments/validate_execution_recovery.py execution_recovery.json
           python3 -c "import json; assert json.load(open('experiments/reports/execution_recovery.json')) == json.load(open('execution_recovery.json'))"
+          cmake --build build --target execution_session
+          ./build/execution_session --verify > execution_session.json
+          python3 experiments/validate_execution_session.py execution_session.json
+          python3 -c "import json; assert json.load(open('experiments/reports/execution_session.json')) == json.load(open('execution_session.json'))"
       - uses: actions/upload-artifact@v4
         with:
           name: end-to-end-scenario
@@ -121,4 +125,5 @@ jobs:
             network_factorial.json
             leg_risk.json
             execution_recovery.json
+            execution_session.json
           if-no-files-found: error

@@ -160,3 +160,10 @@
 - A rejected hedge falls back to a second venue and reconciles position. Three fully lost response attempts exhaust the configured bound without executing more than once.
 - Exhaustion exposes state uncertainty rather than hiding it: the strategy observes position 14 while the venue's executed truth is 4. Blind additional hedging would risk reversing exposure.
 - Loss is injected after fabric delivery. Durable sessions, crash/restart recovery, real gap requests, cancel-on-disconnect, and operator workflows remain out of scope.
+
+## Execution-session restart replay
+
+- Added fixed 54-byte little-endian execution-feedback records with monotonic sequence numbers, message IDs, and per-record CRC32.
+- Complete two-record replay reconstructs position 4 after restart. Replaying a persisted ACK and then receiving the missing fill tail reaches the same state and next sequence 3.
+- A sequence gap freezes application at position 14 with next sequence 2; CRC corruption prevents any replay. Both cases transition through uncertain to explicit operator-escalated state.
+- The current durable representation is an in-memory byte vector. It does not claim fsync, atomic replacement, segment rotation, schema migration, multi-process coordination, or actual alert delivery.

@@ -1,4 +1,5 @@
 #include "execution.hpp"
+#include "execution_session.hpp"
 #include <stdexcept>
 using namespace trading;
 void check(bool value) { if (!value) throw std::runtime_error("test failed"); }
@@ -19,6 +20,9 @@ int main() {
  FeedbackDeduplicator deduplicator;
  check(deduplicator.accept(101) && !deduplicator.accept(101));
  check(deduplicator.accepted() == 1 && deduplicator.duplicates() == 1);
+ const std::vector<SequencedFeedback> records{{1, 201, FeedbackKind::acknowledgement, 12, true, 0, 0, 200}};
+ const auto bytes = encode_feedback_journal(records);
+ check(decode_feedback_journal(bytes) == records);
  bool bad = false;
  try { tracker.fill(12, 104, 1, 160); } catch (const std::logic_error&) { bad = true; }
  check(bad);

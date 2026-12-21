@@ -65,7 +65,7 @@ CPU timings use `steady_clock`, two warm-ups, 15 retained samples, and isolated 
 
 Generic synthesis uses Yosys 0.52 with source hashes and a fixed `read_verilog; chparam; hierarchy; proc; opt; memory_map; techmap; opt; check; stat -json` flow. It sweeps scorer width and selector capacity, repeats generation byte-for-byte, and compares against a checked baseline.
 
-The end-to-end scenario schedules bid/ask messages from three venues. Six encoded packets traverse a 1 Gb/s, two-leaf/two-spine model with 50 ns propagation, 10 ns processing, and a non-congesting buffer. Source times survive delivery so ranking includes modeled quote age. At decision time, the highest-ranked pair produces two IOC requests against pre-seeded real exchange books. Separate acknowledgement and fill packets return over the fabric, and fill receipt—not order submission—changes position. Follow-on experiments vary partial fill versus rejection, cancel-only versus residual hedge, and lost/duplicated feedback under bounded idempotent recovery. Generated reports are validated and compared semantically with checked baselines.
+The end-to-end scenario schedules bid/ask messages from three venues. Six encoded packets traverse a 1 Gb/s, two-leaf/two-spine model with 50 ns propagation, 10 ns processing, and a non-congesting buffer. Source times survive delivery so ranking includes modeled quote age. At decision time, the highest-ranked pair produces two IOC requests against pre-seeded real exchange books. Separate acknowledgement and fill packets return over the fabric, and fill receipt—not order submission—changes position. Follow-on experiments vary partial fill versus rejection, cancel-only versus residual hedge, lost/duplicated feedback under bounded idempotent recovery, and checksummed sequenced replay after restart. Generated reports are validated and compared semantically with checked baselines.
 
 The network factorial runs every combination of seven two-level factors: one/two spines, 1/10 Gbit/s, 512/8,192-byte buffers, zero/eight background packets, FIFO/strict priority, store-and-forward/cut-through, and two ECMP seeds. Each of 128 cases offers six quotes. Marginal summaries pool 64 cases per factor level and always report quote loss beside delivered-packet percentiles.
 
@@ -117,6 +117,8 @@ All 12 offered packets are delivered with zero drops: six market-data updates pl
 With only four sell units available, cancel-only leaves six units of residual exposure and position 10 at its 534 ns observation boundary; hedging at 99 instead of the intended 104 restores position 4 after 2,686 ns and turns the intended ten-unit gross value into -20 cash flow through 30 units of slippage. A rejected sell leaves ten units and position 14 at its 22 ns observation boundary; its hedge restores position after 2,174 ns, pays 50 units of slippage, and produces -40 cash flow. Cancel-only cash balances are not profits because open inventory has no marked terminal value, and their observation boundaries do not end the open risk.
 
 When the first hedge ACK/fill pair is lost, one retry reconciles at 4,304 ns while venue journaling limits execution to once. A duplicated pair reconciles at 2,792 ns and suppresses two duplicates. Rejection followed by a fallback venue reconciles at 3,792 ns. If all feedback is lost, three requests and six lost messages exhaust the bound at 6,456 ns: the strategy observes position 14 although venue truth is 4. The model reports this uncertainty explicitly instead of issuing another blind hedge.
+
+Two checksummed 54-byte session records replay after restart to position 4 and next sequence 3. A one-record ACK prefix plus the recovered fill tail reaches the same state. A missing sequence leaves position 14 and expected sequence 2; a corrupted payload prevents replay at expected sequence 1. Both failure cases are explicitly operator-escalated rather than applying later state.
 
 ### Controlled congestion experiment
 
@@ -173,7 +175,7 @@ Strict priority protects queued quotes but remains non-preemptive. The small-buf
 
 ## Limitations
 
-There is no live exchange connectivity, production protocol compatibility, realistic fee/rebate schedule, adverse selection model, clock synchronization, multi-participant concurrency, or empirical profitability evidence. Execution uses deterministic pre-seeded liquidity. Controlled rejection, partial-fill, hedge, feedback-loss, duplicate, and bounded-retry paths exist, but the journal is in-memory and there is no durable session sequencing, process restart, cancel-on-disconnect, operator workflow, calibrated queue position, or open-inventory valuation. Opportunities and fills are simulated signals.
+There is no live exchange connectivity, production protocol compatibility, realistic fee/rebate schedule, adverse selection model, clock synchronization, multi-participant concurrency, or empirical profitability evidence. Execution uses deterministic pre-seeded liquidity. Controlled rejection, partial-fill, hedge, feedback-loss, duplicate, bounded-retry, and restart-replay paths exist, but journal bytes remain in memory without fsync or atomic replacement. There is no cancel-on-disconnect, real operator notification, calibrated queue position, or open-inventory valuation. Opportunities and fills are simulated signals.
 
 The network omits endpoint/NIC links, packet payload ownership, dynamic routing, PFC/ECN, TCP congestion control, switch-level multicast, explicit reordering, and calibration against ns-3 or hardware. The integrated scenario is single-instrument and lossless. The factorial grid is deterministic, uses six quotes per cell and two ECMP seeds, and provides no confidence intervals or physical calibration. Current trace points combine spine processing with downlink service, and software callbacks have no simulated duration.
 
@@ -186,7 +188,7 @@ The RTL has one open ECP5 synthesis/place-and-route result but no vendor timing 
 3. Extend the completed integer-width experiment with explicit Q-format scales, declared rounding modes, and workload-derived ranges before studying fractional precision.
 4. Extend the completed two-architecture comparison across implementation seeds and investigate a balanced saturation-reduction tree or additional product registers.
 5. Compare sequential, elastic pipelined, comparator-tree, and sorting-network architectures using identical vectors and explicit initiation interval/cycle latency.
-6. Add durable execution-session sequencing and restart recovery, then define operator escalation for unresolved position uncertainty; keep profitability claims out of scope without market-calibrated execution evidence.
+6. Implement atomic on-disk journal persistence with crash injection and restart durability tests; keep profitability claims out of scope without market-calibrated execution evidence.
 7. Reproduce selected fabric cases in ns-3 and document both agreement and abstraction-driven divergence.
 
 ## References

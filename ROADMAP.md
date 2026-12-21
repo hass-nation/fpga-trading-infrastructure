@@ -38,5 +38,6 @@ Next: deepen the platform with controlled congestion/opportunity experiments, st
 - [x] Simulated order submission, exchange acknowledgements, fills, and position feedback
 - [x] Partial-fill and rejected-leg experiment with cancel-only and residual-hedge policies
 - [x] Hedge rejection, feedback loss/duplication, idempotent retry, and bounded recovery
+- [x] Checksummed execution-session sequencing, restart replay, and operator escalation
 
-Next: add durable execution-session sequencing, restart recovery, and explicit operator escalation.
+Next: implement atomic on-disk journal persistence, crash injection, and restart durability tests.

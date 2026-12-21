@@ -1,0 +1,10 @@
+{
+  "schema": "execution-session-v1",
+  "record_bytes": 54,
+  "cases": [
+    {"name": "clean_restart", "health": "healthy", "position": 4, "expected_sequence": 3, "persisted_records": 2, "replayed": true, "corruption_detected": false, "operator_escalated": false},
+    {"name": "tail_recovery", "health": "healthy", "position": 4, "expected_sequence": 3, "persisted_records": 1, "replayed": true, "corruption_detected": false, "operator_escalated": false},
+    {"name": "gap_escalation", "health": "escalated", "position": 14, "expected_sequence": 2, "persisted_records": 1, "replayed": false, "corruption_detected": false, "operator_escalated": true},
+    {"name": "corruption_escalation", "health": "escalated", "position": 14, "expected_sequence": 1, "persisted_records": 2, "replayed": false, "corruption_detected": true, "operator_escalated": true}
+  ]
+}
