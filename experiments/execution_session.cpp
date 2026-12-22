@@ -1,4 +1,5 @@
-#include "execution_session.hpp"
+#include "durable_journal.hpp"
+#include <sys/wait.h>
 #include <array>
 #include <iostream>
 #include <stdexcept>
@@ -46,7 +47,50 @@ Result corruption_escalation() {
  return {"corruption_escalation", session.health(), restored.position(7), session.expected_sequence(), records.size(), false, true, true};
 }
 std::array<Result, 4> run() { return {clean_restart(), tail_recovery(), gap_escalation(), corruption_escalation()}; }
+void verify_disk() {
+ char directory[] = "/tmp/execution-journal-XXXXXX";
+ require(::mkdtemp(directory) != nullptr, "temporary directory failed");
+ struct Cleanup { std::filesystem::path path; ~Cleanup() { std::error_code ec; std::filesystem::remove_all(path, ec); } } cleanup{directory};
+ const auto path = cleanup.path / "session.bin";
+ const auto records = feedback();
+ const auto prefix = std::span<const SequencedFeedback>(records).first(1);
+ persist_feedback_journal(path, prefix);
+ require(load_feedback_journal(path) == std::vector<SequencedFeedback>(prefix.begin(), prefix.end()), "prefix mismatch");
+ for (int stage = 0; stage < 3; ++stage) {
+  persist_feedback_journal(path, prefix);
+  const auto child = ::fork();
+  require(child >= 0, "fork failed");
+  if (child == 0) {
+   try {
+    if (stage == 0) persist_feedback_journal(path, records, [](JournalStage s) { if (s == JournalStage::written) ::_exit(42); });
+    if (stage == 1) persist_feedback_journal(path, records, [](JournalStage s) { if (s == JournalStage::synced) ::_exit(42); });
+    if (stage == 2) persist_feedback_journal(path, records, [](JournalStage s) { if (s == JournalStage::renamed) ::_exit(42); });
+   } catch (...) { ::_exit(43); }
+   ::_exit(44);
+  }
+  int status = 0;
+  require(::waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 42, "crash injection failed");
+  const auto loaded = load_feedback_journal(path);
+  const auto expected = stage == 2 ? std::vector<SequencedFeedback>(records.begin(), records.end()) : std::vector<SequencedFeedback>(prefix.begin(), prefix.end());
+  require(loaded == expected, "atomic snapshot mismatch");
+  auto restored = tracker(); SequencedExecutionSession session(restored);
+  for (const auto& record : loaded) require(session.apply(record), "disk replay failed");
+  require(restored.position(7) == (stage == 2 ? 4 : 14), "disk replay position mismatch");
+ }
+ persist_feedback_journal(path, records);
+ require(load_feedback_journal(path).size() == 2, "durable replacement failed");
+ std::filesystem::resize_file(path, 107);
+ bool rejected = false;
+ try { (void)load_feedback_journal(path); } catch (const std::invalid_argument&) { rejected = true; }
+ require(rejected, "truncated disk journal accepted");
+ persist_feedback_journal(path, records);
+ { std::fstream file(path, std::ios::in | std::ios::out | std::ios::binary); file.seekp(30); file.put(char(0xff)); }
+ rejected = false;
+ try { (void)load_feedback_journal(path); } catch (const std::invalid_argument&) { rejected = true; }
+ require(rejected, "corrupted disk journal accepted");
+}
 void verify(const std::array<Result, 4>& results) {
+ verify_disk();
  require(results[0].position == 4 && results[0].expected_sequence == 3 && results[0].replayed, "restart mismatch");
  require(results[1].position == 4 && results[1].expected_sequence == 3 && results[1].replayed, "tail mismatch");
  require(results[2].health == SessionHealth::escalated && results[2].position == 14, "gap escalation mismatch");
