@@ -79,6 +79,23 @@ void verify_disk() {
  }
  persist_feedback_journal(path, records);
  require(load_feedback_journal(path).size() == 2, "durable replacement failed");
+ const auto exact_size = encode_feedback_journal(records).size();
+ require(load_feedback_journal(path, exact_size).size() == 2, "exact budget rejected");
+ bool budget_rejected = false;
+ try { (void)load_feedback_journal(path, exact_size - 1); } catch (const std::length_error&) { budget_rejected = true; }
+ require(budget_rejected, "oversized journal read accepted");
+ budget_rejected = false;
+ try { persist_feedback_journal(path, records, journal_noop, exact_size - 1); } catch (const std::length_error&) { budget_rejected = true; }
+ require(budget_rejected && load_feedback_journal(path).size() == 2, "oversized write changed snapshot");
+ const auto tricky_path = cleanup.path / "XXXXXX-session.bin";
+ persist_feedback_journal(tricky_path, prefix);
+ bool injected = false;
+ try { persist_feedback_journal(tricky_path, records, [](JournalStage s) {
+  if (s == JournalStage::written) throw std::runtime_error("injected write failure");
+ }); } catch (const std::runtime_error&) { injected = true; }
+ require(injected && load_feedback_journal(tricky_path).size() == 1, "failed write changed snapshot");
+ for (const auto& entry : std::filesystem::directory_iterator(cleanup.path))
+  require(!entry.path().filename().string().starts_with("XXXXXX-session.bin.tmp."), "temporary file leaked");
  std::filesystem::resize_file(path, 107);
  bool rejected = false;
  try { (void)load_feedback_journal(path); } catch (const std::invalid_argument&) { rejected = true; }
