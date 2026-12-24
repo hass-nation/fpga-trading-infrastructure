@@ -77,6 +77,7 @@ public:
  }
  void register_order(ExecutionOrder order) {
   if (!order.client_order_id || !order.venue || !order.instrument || order.price <= 0 || order.quantity <= 0 ||
+      (order.side != ExecutionSide::buy && order.side != ExecutionSide::sell) ||
       !orders_.emplace(order.client_order_id, State{order, order.quantity}).second)
    throw std::invalid_argument("invalid execution order");
  }
@@ -92,6 +93,9 @@ public:
   if (found == orders_.end() || !found->second.acknowledged || !found->second.accepted || price <= 0 ||
       quantity <= 0 || quantity > found->second.remaining) throw std::logic_error("invalid fill");
   const auto& order = found->second.order;
+  if ((order.side == ExecutionSide::buy && price > order.price) ||
+      (order.side == ExecutionSide::sell && price < order.price))
+   throw std::logic_error("fill violates limit price");
   auto current = position(order.instrument);
   Value delta = order.side == ExecutionSide::buy ? quantity : -quantity;
   if ((delta > 0 && current > std::numeric_limits<Value>::max() - delta) ||
