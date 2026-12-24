@@ -1,6 +1,6 @@
 #include "execution.hpp"
 #include "fabric.hpp"
-#include "order_book.hpp"
+#include "venue_router.hpp"
 #include <array>
 #include <iostream>
 #include <map>
@@ -36,12 +36,12 @@ CaseResult run_case(CaseConfig config) {
  fabric_config.switch_processing_delay = 10;
  fabric_config.buffer_bytes = 4096;
  network::LeafSpineFabric fabric(simulator, fabric_config);
- std::map<trading::VenueId, exchange::Book> books;
- for (trading::VenueId venue = 1; venue <= 3; ++venue) books.try_emplace(venue);
- books.at(1).submit_order({901, 99, 20, 900, exchange::Side::buy});
+ exchange::VenueRouter books;
+ for (trading::VenueId venue = 1; venue <= 3; ++venue) { books.add_venue(venue); books.add_instrument({venue,7}); }
+ books.submit({1,7},{901, 99, 20, 900, exchange::Side::buy});
  if (config.sell_liquidity > 0)
-  books.at(2).submit_order({902, 104, config.sell_liquidity, 900, exchange::Side::buy});
- books.at(3).submit_order({903, 103, 10, 900, exchange::Side::sell});
+  books.submit({2,7},{902, 104, config.sell_liquidity, 900, exchange::Side::buy});
+ books.submit({3,7},{903, 103, 10, 900, exchange::Side::sell});
 
  trading::ExecutionTracker tracker;
  constexpr Value initial_position = 4;
@@ -55,12 +55,13 @@ CaseResult run_case(CaseConfig config) {
   tracker.register_order(order);
   fabric.send({packet_id++, 10'000 + order.client_order_id, strategy_host, order.venue - 1, 48},
    [&, order, reject](const network::Packet&) {
-    exchange::SubmitResult matched;
+    exchange::RoutedResult matched;
     bool accepted = !reject;
     if (accepted) {
-     matched = books.at(order.venue).submit_order({exchange::I(order.client_order_id), order.price,
+     matched = books.submit({order.venue,order.instrument},{exchange::I(order.client_order_id), order.price,
       order.quantity, 42, order.side == ExecutionSide::buy ? exchange::Side::buy : exchange::Side::sell,
       exchange::OrderType::limit, exchange::TimeInForce::ioc});
+     accepted=matched.accepted();
     }
     simulator.schedule_after(order.venue == 2 ? 200 : order.venue == 3 ? 50 : 100,
      [&, order, accepted, fills = matched.fills] {
