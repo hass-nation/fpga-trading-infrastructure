@@ -76,3 +76,81 @@ protocols. Journal growth and replay cost are linear, with no compaction.
 Tests demonstrate process crashes, not sudden power loss or FPGA latency.
 
 See [venue journal checkpoints](venue_checkpoint.md) for atomic compaction and recovery benchmarks.
+
+## Client feedback compaction
+
+`DurableClient::checkpoint()` atomically replaces an existing feedback log with
+a versioned packed prefix and leaves the intent journal untouched. Each notice
+retains its message ID, order ID, kind, accepted flag, price, quantity and arrival
+timestamp. Its original consecutive sequence is implicit in the packed prefix;
+new appended notices retain the original 54-byte framing and sequence numbers.
+The 24-byte header includes the prefix count, payload CRC and header CRC.
+The packed payload uses 42 bytes per notice, versus 54 in the original journal.
+Small logs and already compacted logs are not rewritten unless smaller.
+
+The file is replaced using a same-directory temporary, file fsync, atomic
+rename and directory fsync; a failed write poisons the receiver. Recovery
+accepts legacy logs and packed logs, rejecting corrupt headers, corrupt
+payloads, and incomplete packed prefixes even in tail repair mode. Only a short
+ordinary suffix frame can be explicitly truncated. The intent file is unchanged
+so no cross-file generation switch is required. Original feedback is decoded
+once during recovery instead of scanning and decoding again.
+
+This is lossless feedback-history compaction, not a constant-space state
+snapshot: all intent and notice history is retained and applied on restart.
+The original duplicate-count metric remains session-local. Older binaries
+cannot read the packed format. One serialized writer and trusted local POSIX
+storage are required. Process crash tests do not prove physical power-loss
+durability. A future retention protocol needs explicit order-completion and
+venue acknowledgement semantics before historical IDs may be discarded.
+
+Reproduce the host recovery benchmark:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target client_checkpoint_benchmark client_checkpoint_test
+ctest --test-dir build -R client_checkpoint_test --output-on-failure
+./build/client_checkpoint_benchmark --orders 2000 --warmup 2 --samples 9
+```
+
+The benchmark opens equivalent journals with a pre-registered tracker, checks
+positions and duplicate handling, and reports warm-cache host timings and bytes.
+
+## Explicit venue retirement watermarks
+
+`client.retire_through(venue, inclusive_order_id)` is an opt-in monotonic
+watermark for the single logical client/venue pair, not a time-based TTL.
+Every known intent at or below the new watermark must have an exact matching
+cached venue response and complete durable feedback, including rejected and
+partially filled terminal IOC commands. Unsent intents or missing/conflicting
+feedback prevent retirement. Client and venue must use the same identity
+namespace and must never reuse or allocate new order IDs at or below the
+watermark (including previously unused IDs).
+
+The client first validates all responses, persists a checksummed watermark
+record with a notice count and deterministic fingerprint, and only then
+persists the venue watermark. A crash between these records leaves the client
+ahead; reconciliation verifies the remaining venue cache and completes the
+retirement before resending higher IDs. A venue ahead of the client is rejected.
+If feedback protected by the client watermark is absent or changed on restart,
+recovery fails closed. The fingerprint detects accidental inconsistency, not
+malicious tampering. Both journals must remain durable; restoring an unrelated
+or stale independent backup is not a supported recovery protocol.
+
+Venue retirement immediately removes cached responses for retired IDs.
+Checkpointing then omits non-live retired historical IDs from book snapshots
+and preserves the monotonic execution message counter, including gaps left by
+retired responses. Retrying a retired order is rejected without execution.
+Live seed IDs remain preserved. Client reconciliation skips retired intents;
+the client retains its full intent and notice archives (packed feedback is
+supported), so this bounds venue history for regularly retired IDs, **not**
+total system storage or client replay. The caller must choose an appropriate
+watermark; the service never automatically expires orders. If journal budget
+prevents the second phase, compact the venue and retry reconciliation.
+Clients and venues are single-writer and must use compatible upgraded binaries
+once retirement records exist. Outstanding references to cached command
+responses must not be used after retirement.
+
+`retention_test` covers out-of-order IDs, message ID gaps, empty caches,
+incomplete feedback, retired-ID reuse, missing protected feedback, restart,
+compaction and four process termination boundaries across both journals.

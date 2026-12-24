@@ -56,6 +56,25 @@ class DurableVenue {
  std::map<std::uint64_t,ReplayEvent> commands_;
  bool healthy_{true};
  std::size_t replayed_commands_{};
+ std::uint64_t retired_through_{};
+ friend class DurableClient;
+ static void validate_watermark(std::uint64_t watermark,std::uint64_t previous){
+  if(watermark<=previous||watermark>std::uint64_t(std::numeric_limits<Value>::max()))
+   throw std::invalid_argument("invalid retirement watermark");
+ }
+ void apply_retirement(std::uint64_t watermark){
+  validate_watermark(watermark,retired_through_);
+  commands_.erase(commands_.begin(),commands_.upper_bound(watermark));
+  session_.retire_through(watermark);retired_through_=watermark;
+ }
+ void persist_retirement(std::uint64_t watermark,void(*hook)(JournalStage)){
+  if(!healthy())throw std::logic_error("venue requires restart");
+  validate_watermark(watermark,retired_through_);
+  if(!log_.can_append(1))throw std::length_error("venue retirement exceeds budget");
+  try{log_.append({ReplayTag::venue_retirement,{watermark}},hook);apply_retirement(watermark);}
+  catch(...){healthy_=false;throw;}
+ }
+
 
  void genesis_event(const ReplayEvent& e){
   const auto& f=e.fields;
@@ -102,12 +121,21 @@ class DurableVenue {
  }
  std::vector<ReplayEvent> checkpoint_events() const {
   const auto venues=router_.venue_ids();
-  const auto books=router_.snapshots();
+  auto books=router_.snapshots();
   const auto cache=session_.cached_responses();
   std::vector<ReplayEvent> events;
-  events.push_back({ReplayTag::checkpoint_begin,{venues.size(),books.size(),cache.size(),0,0,0,0,0}});
+  events.push_back({ReplayTag::checkpoint_begin,{venues.size(),books.size(),cache.size(),retired_through_,0,0,0,0}});
   for(auto v:venues)events.push_back({ReplayTag::venue,{v}});
-  for(const auto& [route,state]:books){
+  for(auto& [route,state]:books){
+   // No future submit can use retired IDs. Keep historical IDs for
+   // live seeds: restore requires these IDs to remain in the book.
+   if(retired_through_){
+    std::unordered_set<exchange::I> live;
+    for(const auto& o:state.fifo)live.insert(o.id);
+    std::erase_if(state.historical,[&](auto id){
+     return id>0&&std::uint64_t(id)<=retired_through_&&!live.contains(id);
+    });
+   }
    events.push_back({ReplayTag::instrument,{route.venue,route.instrument,replay_bits(state.config.tick_size),
       replay_bits(state.config.lot_size),static_cast<std::uint64_t>(state.config.self_trade),
       replay_bits(state.risk.max_order_qty),replay_bits(state.risk.max_notional),0}});
@@ -151,7 +179,8 @@ class DurableVenue {
    if(std::any_of(e.fields.begin()+std::ptrdiff_t(from),e.fields.end(),[](auto v){return v!=0;}))
     throw std::invalid_argument("nonzero checkpoint padding");
   };
-  const auto& header=take(ReplayTag::checkpoint_begin);zero_suffix(header,3);
+  const auto& header=take(ReplayTag::checkpoint_begin);zero_suffix(header,4);
+  if(header.fields[3]){validate_watermark(header.fields[3],0);retired_through_=header.fields[3];}
   auto venue_count=header.fields[0],book_count=header.fields[1],command_count=header.fields[2];
   if(!venue_count||!book_count||venue_count>records.size()||book_count>records.size()||command_count>records.size())
    throw std::invalid_argument("invalid checkpoint counts");
@@ -183,10 +212,12 @@ class DurableVenue {
   for(std::uint64_t c=0;c<command_count;++c){
    auto event=take(ReplayTag::checkpoint_command);
    const auto packed=event.fields[6],first=event.fields[7],count=packed>>2;
-   if(count/4>records.size()||first!=session_.next_message_id()||count>=std::numeric_limits<std::uint64_t>::max()-first)
+   if(count/4>records.size()||first<session_.next_message_id()||(!retired_through_&&first!=session_.next_message_id())||count>=std::numeric_limits<std::uint64_t>::max()-first)
     throw std::invalid_argument("invalid checkpoint response bounds");
    event.tag=ReplayTag::command;event.fields[6]=packed&1;event.fields[7]=0;
    auto order=read_command(event);
+   if(order.client_order_id<=retired_through_)throw std::invalid_argument("retired checkpoint command");
+   if(retired_through_)session_.advance_message_id(first);
    CachedExecution response{bool(packed&2),{}};
    if((event.fields[6]&&response.accepted)||(!response.accepted&&count))throw std::invalid_argument("invalid checkpoint response");
    response.notices.push_back({first,FeedbackKind::acknowledgement,order.client_order_id,response.accepted,0,0});
@@ -204,6 +235,7 @@ class DurableVenue {
    session_.restore_cached(order,std::move(response));
   }
   const auto& seal=take(ReplayTag::checkpoint_seal);zero_suffix(seal,2);
+  if(retired_through_)session_.advance_message_id(seal.fields[0]);
   if(seal.fields[0]!=session_.next_message_id()||seal.fields[1]!=command_count)
    throw std::invalid_argument("checkpoint seal mismatch");
   return i;
@@ -219,8 +251,14 @@ class DurableVenue {
   }
   while(i<records.size()){
    auto command=records[i++];
+   if(command.tag==ReplayTag::venue_retirement){
+    if(std::any_of(command.fields.begin()+1,command.fields.end(),[](auto v){return v!=0;}))
+     throw std::invalid_argument("invalid venue retirement record");
+    apply_retirement(command.fields[0]);continue;
+   }
    if(command.tag!=ReplayTag::command)throw std::invalid_argument("expected venue command");
    auto order=read_command(command);
+   if(order.client_order_id<=retired_through_)throw std::invalid_argument("retired command in suffix");
    if(!commands_.emplace(order.client_order_id,command).second)throw std::invalid_argument("duplicate durable command");
    const auto outcome=session_.submit(order,command.fields[6]!=0);
    ++replayed_commands_;
@@ -248,6 +286,7 @@ public:
  }
  bool healthy()const{return healthy_&&session_.healthy();}
  std::size_t command_count()const{return commands_.size();}
+ std::uint64_t retired_through()const{return retired_through_;}
  std::size_t replayed_commands()const{return replayed_commands_;}
  std::size_t log_bytes()const{return log_.size_bytes();}
  void checkpoint(void(*hook)(JournalStage)=journal_noop){
@@ -261,6 +300,7 @@ public:
               void(*command_hook)(JournalStage)=journal_noop,void(*response_hook)(JournalStage)=journal_noop){
   if(!healthy())throw std::logic_error("venue requires restart");
   auto event=command_event(ReplayTag::command,order,reject);
+  if(order.client_order_id<=retired_through_)throw std::invalid_argument("command ID retired");
   auto prior=commands_.find(order.client_order_id);
   if(prior!=commands_.end()){
    // Rejection injection is bound to the first attempt, not to retries.
@@ -288,9 +328,53 @@ class DurableClient {
  std::vector<ExecutionOrder> ordered_;
  std::unique_ptr<DurableExecutionReceiver> receiver_;
  bool healthy_{true};
-
+ std::uint64_t retired_through_{};
+ std::array<std::uint64_t,2> retirement_proof_{};
+ std::array<std::uint64_t,2> feedback_proof(std::uint64_t watermark)const{
+  std::uint64_t count=0,hash=14695981039346656037ULL;
+  auto fold=[&](std::uint64_t x){for(int i=0;i<8;++i){hash^=x&255;hash*=1099511628211ULL;x>>=8;}};
+  for(const auto& [id,notice]:receiver_->seen_notices()){
+   if(notice.client_order_id>watermark)continue;
+   ++count;fold(id);fold(notice.client_order_id);fold(static_cast<std::uint64_t>(notice.kind));
+   fold(notice.accepted);fold(replay_bits(notice.price));fold(replay_bits(notice.quantity));
+  }
+  return {count,hash};
+ }
+ void validate_retirement(DurableVenue& venue,std::uint64_t watermark)const{
+  if(!healthy()||!venue.healthy()||venue.retired_through()>watermark)
+   throw std::logic_error("retirement requires compatible healthy endpoints");
+  const auto lower=venue.retired_through();
+  std::map<std::uint64_t,std::vector<ExecutionNotice>> received;
+  for(const auto& [id,notice]:receiver_->seen_notices()){
+   (void)id;
+   if(notice.client_order_id>lower&&notice.client_order_id<=watermark)
+    received[notice.client_order_id].push_back(notice);
+  }
+  std::unordered_set<std::uint64_t> verified;
+  for(const auto& [order,response]:venue.session_.cached_responses()){
+   const auto id=order.client_order_id;
+   if(id<=lower||id>watermark)continue;
+   const auto local=orders_.find(id);
+   if(local==orders_.end()||local->second!=command_event(ReplayTag::intent,order)||
+      received[id]!=response.notices)
+    throw std::logic_error("retirement requires complete matching feedback");
+   verified.insert(id);
+  }
+  for(const auto& order:ordered_)
+   if(order.client_order_id>lower&&order.client_order_id<=watermark&&!verified.contains(order.client_order_id))
+    throw std::logic_error("retirement includes unresolved intent");
+ }
+ void sync_retirement(DurableVenue& venue,void(*hook)(JournalStage)=journal_noop){
+  if(!healthy()||!venue.healthy())throw std::logic_error("retirement requires healthy endpoints");
+  if(venue.retired_through()>retired_through_)throw std::logic_error("venue retirement ahead of client");
+  if(venue.retired_through()<retired_through_){
+   validate_retirement(venue,retired_through_);
+   venue.persist_retirement(retired_through_,hook);
+  }
+ }
  void add_intent(const ReplayEvent& event,ExecutionTracker& tracker){
   auto order=read_command(event);
+  if(order.client_order_id<=retired_through_)throw std::invalid_argument("retired client intent");
   if(!orders_.emplace(order.client_order_id,event).second)throw std::invalid_argument("duplicate client intent");
   tracker.register_order(order);ordered_.push_back(order);
  }
@@ -320,6 +404,12 @@ public:
      if(!positions.insert(instrument).second)throw std::invalid_argument("duplicate initial position");
      tracker.set_position(instrument,replay_value(event.fields[1]));
     }else{
+     if(event.tag==ReplayTag::client_retirement){
+      if(std::any_of(event.fields.begin()+3,event.fields.end(),[](auto v){return v!=0;}))
+       throw std::invalid_argument("invalid client retirement record");
+      DurableVenue::validate_watermark(event.fields[0],retired_through_);
+      retired_through_=event.fields[0];retirement_proof_={event.fields[1],event.fields[2]};continue;
+     }
      if(event.tag!=ReplayTag::intent)throw std::invalid_argument("unexpected client intent record");
      add_intent(event,tracker);
     }
@@ -327,15 +417,25 @@ public:
    if(!sealed)throw std::invalid_argument("unsealed client checkpoint");
   }
   receiver_=std::make_unique<DurableExecutionReceiver>(feedback_path,std::move(tracker),budget,tail);
+  if(retired_through_&&feedback_proof(retired_through_)!=retirement_proof_)
+   throw std::invalid_argument("retired feedback missing or changed");
  }
  bool healthy()const{return healthy_&&receiver_->healthy();}
  const auto& orders()const{return ordered_;}
+ std::uint64_t retired_through()const{return retired_through_;}
  const ExecutionTracker& tracker()const{return receiver_->tracker();}
  std::size_t accepted()const{return receiver_->accepted();}
  std::size_t duplicates()const{return receiver_->duplicates();}
+ std::size_t feedback_bytes()const{return receiver_->journal_bytes();}
+ std::size_t checkpointed_feedback()const{return receiver_->checkpoint_records();}
+ bool checkpoint(void(*hook)(JournalStage)=journal_noop){
+  if(!healthy())throw std::logic_error("client requires restart");
+  return receiver_->checkpoint(hook);
+ }
  bool record_intent(const ExecutionOrder& order,void(*hook)(JournalStage)=journal_noop){
   if(!healthy())throw std::logic_error("client requires restart");
   auto event=command_event(ReplayTag::intent,order);
+  if(order.client_order_id<=retired_through_)throw std::invalid_argument("client order ID retired");
   auto existing=orders_.find(order.client_order_id);
   if(existing!=orders_.end()){
    if(existing->second!=event)throw std::invalid_argument("conflicting client intent");
@@ -350,13 +450,32 @@ public:
  }
  bool receive(const ExecutionNotice& notice,Timestamp time,void(*hook)(JournalStage)=journal_noop){
   if(!healthy())throw std::logic_error("client requires restart");
+  if(notice.client_order_id<=retired_through_&&!receiver_->seen_notices().contains(notice.message_id))
+   throw std::invalid_argument("unexpected feedback for retired order");
   return receiver_->receive(notice,time,hook);
+ }
+ // Explicit two-phase retention: fully verify all feedback, fsync a
+ // client promise, then fsync venue retirement. A crash between the
+ // two records is repaired by reconciliation, not by re-execution.
+ void retire_through(DurableVenue& venue,std::uint64_t watermark,
+    void(*client_hook)(JournalStage)=journal_noop,void(*venue_hook)(JournalStage)=journal_noop){
+  if(watermark==retired_through_){sync_retirement(venue,venue_hook);return;}
+  DurableVenue::validate_watermark(watermark,retired_through_);
+  if(venue.retired_through()>retired_through_)throw std::logic_error("venue retirement ahead of client");
+  validate_retirement(venue,watermark);
+  if(!intents_.can_append(1))throw std::length_error("client retirement exceeds budget");
+  const auto proof=feedback_proof(watermark);
+  try{intents_.append({ReplayTag::client_retirement,{watermark,proof[0],proof[1]}},client_hook);retired_through_=watermark;retirement_proof_=proof;}
+  catch(...){healthy_=false;throw;}
+  sync_retirement(venue,venue_hook);
  }
  // This resends only previously authorized, durable intents. A new venue
  // must be reconstructed from its own log before reconciliation is safe.
  void reconcile(DurableVenue& venue,Timestamp time){
   if(!healthy()||!venue.healthy())throw std::logic_error("reconciliation requires healthy endpoints");
+  sync_retirement(venue);
   for(const auto& order:ordered_){
+   if(order.client_order_id<=retired_through_)continue;
    auto result=venue.submit(order);
    for(const auto& notice:result.response.notices)receive(notice,time);
   }

@@ -56,6 +56,18 @@ public:
   return out;
  }
  std::uint64_t next_message_id()const{return next_message_;}
+private:
+ friend class DurableVenue;
+ // Retirement is coordinated by DurableClient, which first persists
+ // its promise never to send these order IDs again.
+ void retire_through(std::uint64_t watermark){
+  commands_.erase(commands_.begin(),commands_.upper_bound(watermark));
+ }
+ void advance_message_id(std::uint64_t next){
+  if(!next||next<next_message_)throw std::invalid_argument("message sequence regression");
+  next_message_=next;
+ }
+public:
  // Checkpoint restores responses without matching again. IDs must cover
  // the original contiguous allocation order; never silently renumber.
  void restore_cached(const ExecutionOrder& order,CachedExecution response) {
@@ -147,7 +159,7 @@ public:
   if(!tracker_.acknowledgements().empty() || !tracker_.fills().empty())
    throw std::invalid_argument("receiver baseline already contains feedback");
   std::uint64_t expected=1;
-  for(const auto& record:load_feedback_journal(path,max_bytes)) {
+  for(const auto& record:journal_.take_initial()) {
    auto notice=notice_from(record);
    if(record.sequence!=expected++ || !seen_.emplace(notice.message_id,notice).second)
     throw std::invalid_argument("invalid durable feedback sequence or duplicate");
@@ -160,6 +172,13 @@ public:
  std::size_t duplicates() const { return duplicates_; }
  std::uint64_t next_sequence() const { return journal_.next_sequence(); }
  const ExecutionTracker& tracker() const { return tracker_; }
+ const auto& seen_notices()const{return seen_;}
+ std::size_t journal_bytes()const{return journal_.size_bytes();}
+ std::size_t checkpoint_records()const{return journal_.checkpoint_records();}
+ bool checkpoint(void(*hook)(JournalStage)=journal_noop){
+  if(!healthy_)throw std::logic_error("receiver requires recovery");
+  try{return journal_.compact(hook);}catch(...){healthy_=false;throw;}
+ }
  // Intent must be retained in the caller's restart baseline before this call.
  void register_order(ExecutionOrder order) {
   if(!healthy_) throw std::logic_error("receiver requires recovery");
