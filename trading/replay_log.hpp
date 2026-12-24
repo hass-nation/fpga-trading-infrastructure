@@ -7,7 +7,7 @@ namespace trading {
 // Fixed versioned records: magic, contiguous sequence, event tag, eight
 // little-endian 64-bit fields, CRC32. No native object layout is persisted.
 enum class ReplayTag : std::uint64_t {
- venue=1,instrument,seed,venue_seal,command,response,position=20,client_seal,intent,
+ venue=1,instrument,seed,venue_seal,command,response,position=20,client_seal,intent,client_retirement,venue_retirement,
  checkpoint_begin=40,checkpoint_book,checkpoint_ids,checkpoint_order,checkpoint_command,checkpoint_fills,checkpoint_seal
 };
 struct ReplayEvent {
