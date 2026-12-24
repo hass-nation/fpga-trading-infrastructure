@@ -55,6 +55,7 @@ class DurableVenue {
  IdempotentVenueSession session_{router_};
  std::map<std::uint64_t,ReplayEvent> commands_;
  bool healthy_{true};
+ std::size_t replayed_commands_{};
 
  void genesis_event(const ReplayEvent& e){
   const auto& f=e.fields;
@@ -99,18 +100,130 @@ class DurableVenue {
   for(const auto& e:records)log_.append(e);
   log_.append({ReplayTag::venue_seal,{}});
  }
+ std::vector<ReplayEvent> checkpoint_events() const {
+  const auto venues=router_.venue_ids();
+  const auto books=router_.snapshots();
+  const auto cache=session_.cached_responses();
+  std::vector<ReplayEvent> events;
+  events.push_back({ReplayTag::checkpoint_begin,{venues.size(),books.size(),cache.size(),0,0,0,0,0}});
+  for(auto v:venues)events.push_back({ReplayTag::venue,{v}});
+  for(const auto& [route,state]:books){
+   events.push_back({ReplayTag::instrument,{route.venue,route.instrument,replay_bits(state.config.tick_size),
+      replay_bits(state.config.lot_size),static_cast<std::uint64_t>(state.config.self_trade),
+      replay_bits(state.risk.max_order_qty),replay_bits(state.risk.max_notional),0}});
+   events.push_back({ReplayTag::checkpoint_book,{route.venue,route.instrument,state.sequence,state.historical.size(),state.fifo.size(),0,0,0}});
+   for(std::size_t offset=0;offset<state.historical.size();offset+=8){
+    ReplayEvent chunk{ReplayTag::checkpoint_ids,{}};
+    for(std::size_t j=0;j<8&&offset+j<state.historical.size();++j)chunk.fields[j]=replay_bits(state.historical[offset+j]);
+    events.push_back(chunk);
+   }
+   for(const auto& o:state.fifo)
+    events.push_back({ReplayTag::checkpoint_order,{route.venue,route.instrument,replay_bits(o.id),replay_bits(o.price),
+      replay_bits(o.qty),replay_bits(o.participant),static_cast<std::uint64_t>(o.side),0}});
+  }
+  for(const auto& [order,response]:cache){
+   auto event=commands_.at(order.client_order_id);
+   const auto count=response.notices.size()-1;
+   if(count>std::numeric_limits<std::uint64_t>::max()/4)throw std::length_error("too many checkpoint fills");
+   event.tag=ReplayTag::checkpoint_command;
+   event.fields[6]|=(response.accepted?2ULL:0ULL)|(std::uint64_t(count)<<2);
+   event.fields[7]=response.notices.front().message_id;
+   events.push_back(event);
+   for(std::size_t offset=1;offset<response.notices.size();offset+=4){
+    ReplayEvent chunk{ReplayTag::checkpoint_fills,{}};
+    for(std::size_t j=0;j<4&&offset+j<response.notices.size();++j){
+     chunk.fields[j*2]=replay_bits(response.notices[offset+j].price);
+     chunk.fields[j*2+1]=replay_bits(response.notices[offset+j].quantity);
+    }
+    events.push_back(chunk);
+   }
+  }
+  events.push_back({ReplayTag::checkpoint_seal,{session_.next_message_id(),cache.size(),0,0,0,0,0,0}});
+  return events;
+ }
+ std::size_t restore_checkpoint(const std::vector<ReplayEvent>& records){
+  std::size_t i=0;
+  auto take=[&](ReplayTag tag)->const ReplayEvent&{
+   if(i>=records.size()||records[i].tag!=tag)throw std::invalid_argument("unexpected checkpoint record");
+   return records[i++];
+  };
+  auto zero_suffix=[](const ReplayEvent& e,std::size_t from){
+   if(std::any_of(e.fields.begin()+std::ptrdiff_t(from),e.fields.end(),[](auto v){return v!=0;}))
+    throw std::invalid_argument("nonzero checkpoint padding");
+  };
+  const auto& header=take(ReplayTag::checkpoint_begin);zero_suffix(header,3);
+  auto venue_count=header.fields[0],book_count=header.fields[1],command_count=header.fields[2];
+  if(!venue_count||!book_count||venue_count>records.size()||book_count>records.size()||command_count>records.size())
+   throw std::invalid_argument("invalid checkpoint counts");
+  for(std::uint64_t v=0;v<venue_count;++v)genesis_event(take(ReplayTag::venue));
+  for(std::uint64_t b=0;b<book_count;++b){
+   const auto& cfg=take(ReplayTag::instrument);zero_suffix(cfg,7);
+   const auto& f=cfg.fields;
+   if(f[4]>2)throw std::invalid_argument("invalid snapshot STP");
+   exchange::Route route{replay_u32(f[0]),replay_u32(f[1])};
+   const auto& meta=take(ReplayTag::checkpoint_book);zero_suffix(meta,5);
+   const auto& m=meta.fields;
+   if(m[0]!=route.venue||m[1]!=route.instrument||m[3]/8>records.size()||m[4]>records.size())
+    throw std::invalid_argument("invalid book checkpoint counts");
+   exchange::BookSnapshot state{{replay_value(f[2]),replay_value(f[3]),static_cast<exchange::SelfTradePolicy>(f[4])},
+      {replay_value(f[5]),replay_value(f[6])},m[2],{},{}};
+   for(std::uint64_t n=0;n<m[3];){
+    const auto& chunk=take(ReplayTag::checkpoint_ids);
+    auto count=std::min<std::uint64_t>(8,m[3]-n);
+    for(std::size_t j=0;j<count;++j)state.historical.push_back(replay_value(chunk.fields[j]));
+    zero_suffix(chunk,count);n+=count;
+   }
+   for(std::uint64_t n=0;n<m[4];++n){
+    const auto& o=take(ReplayTag::checkpoint_order).fields;
+    if(o[0]!=route.venue||o[1]!=route.instrument||o[6]>1||o[7])throw std::invalid_argument("invalid checkpoint order route");
+    state.fifo.push_back({replay_value(o[2]),replay_value(o[3]),replay_value(o[4]),replay_value(o[5]),static_cast<exchange::Side>(o[6])});
+   }
+   router_.restore_book(route,state);
+  }
+  for(std::uint64_t c=0;c<command_count;++c){
+   auto event=take(ReplayTag::checkpoint_command);
+   const auto packed=event.fields[6],first=event.fields[7],count=packed>>2;
+   if(count/4>records.size()||first!=session_.next_message_id()||count>=std::numeric_limits<std::uint64_t>::max()-first)
+    throw std::invalid_argument("invalid checkpoint response bounds");
+   event.tag=ReplayTag::command;event.fields[6]=packed&1;event.fields[7]=0;
+   auto order=read_command(event);
+   CachedExecution response{bool(packed&2),{}};
+   if((event.fields[6]&&response.accepted)||(!response.accepted&&count))throw std::invalid_argument("invalid checkpoint response");
+   response.notices.push_back({first,FeedbackKind::acknowledgement,order.client_order_id,response.accepted,0,0});
+   std::uint64_t n=0;
+   while(n<count){
+    const auto& chunk=take(ReplayTag::checkpoint_fills);
+    auto part=std::min<std::uint64_t>(4,count-n);
+    for(std::size_t j=0;j<part;++j){
+     response.notices.push_back({first+1+n+j,FeedbackKind::fill,order.client_order_id,false,
+       replay_value(chunk.fields[2*j]),replay_value(chunk.fields[2*j+1])});
+    }
+    zero_suffix(chunk,part*2);n+=part;
+   }
+   if(!commands_.emplace(order.client_order_id,event).second)throw std::invalid_argument("duplicate checkpoint command");
+   session_.restore_cached(order,std::move(response));
+  }
+  const auto& seal=take(ReplayTag::checkpoint_seal);zero_suffix(seal,2);
+  if(seal.fields[0]!=session_.next_message_id()||seal.fields[1]!=command_count)
+   throw std::invalid_argument("checkpoint seal mismatch");
+  return i;
+ }
  void recover(){
   const auto& records=log_.initial();
   std::size_t i=0;
-  for(;i<records.size()&&records[i].tag!=ReplayTag::venue_seal;++i)genesis_event(records[i]);
-  if(i==records.size()||!zero_fields(records[i]))throw std::invalid_argument("unsealed venue checkpoint");
-  ++i;
+  if(records.front().tag==ReplayTag::checkpoint_begin)i=restore_checkpoint(records);
+  else{
+   for(;i<records.size()&&records[i].tag!=ReplayTag::venue_seal;++i)genesis_event(records[i]);
+   if(i==records.size()||!zero_fields(records[i]))throw std::invalid_argument("unsealed venue checkpoint");
+   ++i;
+  }
   while(i<records.size()){
    auto command=records[i++];
    if(command.tag!=ReplayTag::command)throw std::invalid_argument("expected venue command");
    auto order=read_command(command);
    if(!commands_.emplace(order.client_order_id,command).second)throw std::invalid_argument("duplicate durable command");
    const auto outcome=session_.submit(order,command.fields[6]!=0);
+   ++replayed_commands_;
    auto seal=response_event(order.client_order_id,outcome.response);
    if(i<records.size()){
     if(records[i++]!=seal)throw std::invalid_argument("replayed response mismatch");
@@ -135,6 +248,14 @@ public:
  }
  bool healthy()const{return healthy_&&session_.healthy();}
  std::size_t command_count()const{return commands_.size();}
+ std::size_t replayed_commands()const{return replayed_commands_;}
+ std::size_t log_bytes()const{return log_.size_bytes();}
+ void checkpoint(void(*hook)(JournalStage)=journal_noop){
+  if(!healthy())throw std::logic_error("venue requires restart");
+  const auto events=checkpoint_events();
+  try{log_.replace(events,hook);}catch(...){healthy_=false;throw;}
+ }
+
  auto quote(exchange::Route route)const{return router_.quote(route);}
  CommandOutcome submit(const ExecutionOrder& order,bool reject=false,
               void(*command_hook)(JournalStage)=journal_noop,void(*response_hook)(JournalStage)=journal_noop){
