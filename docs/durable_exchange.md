@@ -74,3 +74,5 @@ checks, not cryptographic authentication. It does not represent arbitrary
 external book mutations, dynamic listings or real venue retransmission
 protocols. Journal growth and replay cost are linear, with no compaction.
 Tests demonstrate process crashes, not sudden power loss or FPGA latency.
+
+See [venue journal checkpoints](venue_checkpoint.md) for atomic compaction and recovery benchmarks.
