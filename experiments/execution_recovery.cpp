@@ -1,6 +1,6 @@
-#include "execution.hpp"
+#include "reliable_execution.hpp"
 #include "fabric.hpp"
-#include "order_book.hpp"
+
 #include <array>
 #include <iostream>
 #include <map>
@@ -37,62 +37,49 @@ CaseResult run_case(CaseConfig config) {
  fabric_config.switch_processing_delay = 10;
  fabric_config.buffer_bytes = 4096;
  network::LeafSpineFabric fabric(simulator, fabric_config);
- std::map<trading::VenueId, exchange::Book> books;
- books.try_emplace(1);
- books.try_emplace(2);
- books.at(1).submit_order({901, 99, 30, 900, exchange::Side::buy});
- books.at(2).submit_order({902, 98, 30, 900, exchange::Side::buy});
- trading::ExecutionTracker tracker;
- trading::FeedbackDeduplicator deduplicator;
+ exchange::VenueRouter books;
+ for (trading::VenueId venue : {1u,2u}) {
+  books.add_venue(venue); books.add_instrument({venue,7});
+ }
+ require(books.submit({1,7},{901,99,30,900,exchange::Side::buy}).accepted(),"seed rejected");
+ require(books.submit({2,7},{902,98,30,900,exchange::Side::buy}).accepted(),"seed rejected");
+ trading::IdempotentVenueSession venue_session(books);
  constexpr trading::Value target_position = 4;
  trading::Value actual_position = 14;
- tracker.set_position(7, actual_position);
- std::map<std::uint64_t, exchange::SubmitResult> journal;
- std::map<std::uint64_t, bool> accepted_journal;
+ trading::ExecutionTracker initial;
+ initial.set_position(7, actual_position);
+ char directory[]="/tmp/reliable-execution-XXXXXX";
+ require(::mkdtemp(directory)!=nullptr,"temporary directory failed");
+ struct Cleanup { std::filesystem::path path; ~Cleanup(){std::error_code ec;std::filesystem::remove_all(path,ec);} } cleanup{directory};
+ trading::DurableExecutionReceiver receiver(cleanup.path/"feedback.bin",initial);
  std::uint64_t packet_id = 1;
  std::size_t requests = 0, executions = 0, rejected = 0, lost = 0;
  constexpr std::uint32_t strategy_host = 3;
 
- auto register_order = [&](const ExecutionOrder& order) { tracker.register_order(order); };
+ auto register_order = [&](const ExecutionOrder& order) { receiver.register_order(order); };
  auto attempt = [&](const ExecutionOrder& order, bool reject, bool suppress, bool duplicate) {
   ++requests;
   fabric.send({packet_id++, 30'000 + order.client_order_id, strategy_host, order.venue - 1, 48},
    [&, order, reject, suppress, duplicate](const network::Packet&) {
-    if (!journal.contains(order.client_order_id)) {
-     exchange::SubmitResult matched;
-     const bool accepted = !reject;
-     if (accepted) {
-      matched = books.at(order.venue).submit_order({exchange::I(order.client_order_id), order.price,
-       order.quantity, 42, exchange::Side::sell, exchange::OrderType::limit, exchange::TimeInForce::ioc});
-      if (!matched.fills.empty()) {
-       ++executions;
-       for (const auto& fill : matched.fills) actual_position -= fill.qty;
-      }
-     } else {
-      ++rejected;
+    const auto outcome=venue_session.submit(order,reject);
+    if(!outcome.replayed) {
+     if(!outcome.response.accepted) ++rejected;
+     bool filled=false;
+     for(const auto& notice:outcome.response.notices) if(notice.kind==trading::FeedbackKind::fill) {
+      actual_position += order.side==ExecutionSide::buy?notice.quantity:-notice.quantity;
+      filled=true;
      }
-     journal.emplace(order.client_order_id, matched);
-     accepted_journal.emplace(order.client_order_id, accepted);
+     if(filled) ++executions;
     }
-    const auto matched = journal.at(order.client_order_id);
-    const auto accepted = accepted_journal.at(order.client_order_id);
-    simulator.schedule_after(100, [&, order, matched, accepted, suppress, duplicate] {
+    simulator.schedule_after(100, [&, order, notices=outcome.response.notices, suppress, duplicate] {
      const auto copies = duplicate ? 2 : 1;
      for (int copy = 0; copy < copies; ++copy) {
-      fabric.send({packet_id++, 40'000 + order.client_order_id, order.venue - 1, strategy_host, 32},
-       [&, order, accepted, suppress](const network::Packet& packet) {
-        if (suppress) { ++lost; return; }
-        const auto message_id = order.client_order_id * 2;
-        if (deduplicator.accept(message_id))
-         tracker.acknowledge(order.client_order_id, accepted, packet.trace.back().time);
-       });
-      for (const auto& matched_fill : matched.fills) {
-       fabric.send({packet_id++, 40'000 + order.client_order_id, order.venue - 1, strategy_host, 48},
-        [&, order, matched_fill, suppress](const network::Packet& packet) {
-         if (suppress) { ++lost; return; }
-         const auto message_id = order.client_order_id * 2 + 1;
-         if (deduplicator.accept(message_id))
-          tracker.fill(order.client_order_id, matched_fill.price, matched_fill.qty, packet.trace.back().time);
+      for(const auto& notice:notices) {
+       const auto size=notice.kind==trading::FeedbackKind::acknowledgement?32u:48u;
+       fabric.send({packet_id++,40'000+order.client_order_id,order.venue-1,strategy_host,size},
+        [&,notice,suppress](const network::Packet& packet) {
+         if(suppress) { ++lost; return; }
+         receiver.receive(notice,packet.trace.back().time);
         });
       }
      }
@@ -101,7 +88,7 @@ CaseResult run_case(CaseConfig config) {
   simulator.run();
  };
 
- auto primary = trading::residual_hedge(2001, 1, 7, target_position, tracker.position(7), 99);
+ auto primary = trading::residual_hedge(2001, 1, 7, target_position, receiver.tracker().position(7), 99);
  register_order(primary);
  bool exhausted = false;
  if (config.schedule == Schedule::lost_then_recovered) {
@@ -111,18 +98,18 @@ CaseResult run_case(CaseConfig config) {
   attempt(primary, false, false, true);
  } else if (config.schedule == Schedule::rejected_then_fallback) {
   attempt(primary, true, false, false);
-  auto fallback = trading::residual_hedge(2002, 2, 7, target_position, tracker.position(7), 98);
+  auto fallback = trading::residual_hedge(2002, 2, 7, target_position, receiver.tracker().position(7), 98);
   register_order(fallback);
   attempt(fallback, false, false, false);
  } else {
   constexpr std::size_t max_attempts = 3;
   for (std::size_t attempt_index = 0; attempt_index < max_attempts; ++attempt_index)
    attempt(primary, false, true, false);
-  exhausted = tracker.position(7) != target_position;
+  exhausted = receiver.tracker().position(7) != target_position;
  }
- const auto recovered = tracker.position(7) == target_position;
+ const auto recovered = receiver.tracker().position(7) == target_position;
  return {config, fabric.stats(), requests, requests ? requests - 1 : 0, executions, rejected,
-         lost, deduplicator.duplicates(), deduplicator.accepted(), tracker.position(7), actual_position,
+         lost, receiver.duplicates(), receiver.accepted(), receiver.tracker().position(7), actual_position,
          recovered, exhausted, simulator.now()};
 }
 
