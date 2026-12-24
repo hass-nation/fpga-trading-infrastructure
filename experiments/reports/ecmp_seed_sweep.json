@@ -1,0 +1,362 @@
+{
+  "schema": "ecmp-seed-sweep-summary-v1",
+  "cases": 1024,
+  "deadline_ns": 8000,
+  "bandwidth_bps": 10000000000,
+  "background_packets_per_case": 64,
+  "background_bytes": 512,
+  "groups": [
+    {
+      "spines": 1,
+      "buffer_bytes": 2048,
+      "flows": 4,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 64,
+        "p95": 64,
+        "max": 64
+      },
+      "fabric_dropped_packets": 4096,
+      "delivered_quotes": 128,
+      "on_time_quotes": 128,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 192,
+        "p99": 223,
+        "max": 223
+      },
+      "opportunities_at_deadline": 0,
+      "seeds_with_all_three_opportunities": 0
+    },
+    {
+      "spines": 1,
+      "buffer_bytes": 2048,
+      "flows": 64,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 64,
+        "p95": 64,
+        "max": 64
+      },
+      "fabric_dropped_packets": 4096,
+      "delivered_quotes": 128,
+      "on_time_quotes": 128,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 192,
+        "p99": 223,
+        "max": 223
+      },
+      "opportunities_at_deadline": 0,
+      "seeds_with_all_three_opportunities": 0
+    },
+    {
+      "spines": 1,
+      "buffer_bytes": 65536,
+      "flows": 4,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 64,
+        "p95": 64,
+        "max": 64
+      },
+      "fabric_dropped_packets": 0,
+      "delivered_quotes": 384,
+      "on_time_quotes": 128,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 26773,
+        "p99": 26842,
+        "max": 26842
+      },
+      "opportunities_at_deadline": 0,
+      "seeds_with_all_three_opportunities": 0
+    },
+    {
+      "spines": 1,
+      "buffer_bytes": 65536,
+      "flows": 64,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 64,
+        "p95": 64,
+        "max": 64
+      },
+      "fabric_dropped_packets": 0,
+      "delivered_quotes": 384,
+      "on_time_quotes": 128,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 26773,
+        "p99": 26842,
+        "max": 26842
+      },
+      "opportunities_at_deadline": 0,
+      "seeds_with_all_three_opportunities": 0
+    },
+    {
+      "spines": 2,
+      "buffer_bytes": 2048,
+      "flows": 4,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 48,
+        "p95": 64,
+        "max": 64
+      },
+      "fabric_dropped_packets": 3862,
+      "delivered_quotes": 138,
+      "on_time_quotes": 138,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 192,
+        "p99": 223,
+        "max": 223
+      },
+      "opportunities_at_deadline": 7,
+      "seeds_with_all_three_opportunities": 2
+    },
+    {
+      "spines": 2,
+      "buffer_bytes": 2048,
+      "flows": 64,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 35,
+        "p95": 38,
+        "max": 38
+      },
+      "fabric_dropped_packets": 3840,
+      "delivered_quotes": 128,
+      "on_time_quotes": 128,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 192,
+        "p99": 223,
+        "max": 223
+      },
+      "opportunities_at_deadline": 0,
+      "seeds_with_all_three_opportunities": 0
+    },
+    {
+      "spines": 2,
+      "buffer_bytes": 65536,
+      "flows": 4,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 48,
+        "p95": 64,
+        "max": 64
+      },
+      "fabric_dropped_packets": 0,
+      "delivered_quotes": 384,
+      "on_time_quotes": 204,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 7162,
+        "p99": 26842,
+        "max": 26842
+      },
+      "opportunities_at_deadline": 48,
+      "seeds_with_all_three_opportunities": 10
+    },
+    {
+      "spines": 2,
+      "buffer_bytes": 65536,
+      "flows": 64,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 35,
+        "p95": 38,
+        "max": 38
+      },
+      "fabric_dropped_packets": 0,
+      "delivered_quotes": 384,
+      "on_time_quotes": 128,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 12461,
+        "p99": 16182,
+        "max": 16182
+      },
+      "opportunities_at_deadline": 0,
+      "seeds_with_all_three_opportunities": 0
+    },
+    {
+      "spines": 4,
+      "buffer_bytes": 2048,
+      "flows": 4,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 32,
+        "p95": 48,
+        "max": 48
+      },
+      "fabric_dropped_packets": 3600,
+      "delivered_quotes": 224,
+      "on_time_quotes": 224,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 192,
+        "p99": 223,
+        "max": 223
+      },
+      "opportunities_at_deadline": 60,
+      "seeds_with_all_three_opportunities": 12
+    },
+    {
+      "spines": 4,
+      "buffer_bytes": 2048,
+      "flows": 64,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 20,
+        "p95": 22,
+        "max": 22
+      },
+      "fabric_dropped_packets": 3328,
+      "delivered_quotes": 128,
+      "on_time_quotes": 128,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 192,
+        "p99": 223,
+        "max": 223
+      },
+      "opportunities_at_deadline": 0,
+      "seeds_with_all_three_opportunities": 0
+    },
+    {
+      "spines": 4,
+      "buffer_bytes": 65536,
+      "flows": 4,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 32,
+        "p95": 48,
+        "max": 48
+      },
+      "fabric_dropped_packets": 0,
+      "delivered_quotes": 384,
+      "on_time_quotes": 306,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 223,
+        "p99": 20282,
+        "max": 20282
+      },
+      "opportunities_at_deadline": 123,
+      "seeds_with_all_three_opportunities": 34
+    },
+    {
+      "spines": 4,
+      "buffer_bytes": 65536,
+      "flows": 64,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 20,
+        "p95": 22,
+        "max": 22
+      },
+      "fabric_dropped_packets": 0,
+      "delivered_quotes": 384,
+      "on_time_quotes": 290,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 5832,
+        "p99": 9591,
+        "max": 9622
+      },
+      "opportunities_at_deadline": 110,
+      "seeds_with_all_three_opportunities": 29
+    },
+    {
+      "spines": 8,
+      "buffer_bytes": 2048,
+      "flows": 4,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 16,
+        "p95": 32,
+        "max": 32
+      },
+      "fabric_dropped_packets": 3298,
+      "delivered_quotes": 270,
+      "on_time_quotes": 270,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 192,
+        "p99": 223,
+        "max": 223
+      },
+      "opportunities_at_deadline": 93,
+      "seeds_with_all_three_opportunities": 22
+    },
+    {
+      "spines": 8,
+      "buffer_bytes": 2048,
+      "flows": 64,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 11,
+        "p95": 13,
+        "max": 13
+      },
+      "fabric_dropped_packets": 2310,
+      "delivered_quotes": 138,
+      "on_time_quotes": 138,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 223,
+        "p99": 1832,
+        "max": 1832
+      },
+      "opportunities_at_deadline": 5,
+      "seeds_with_all_three_opportunities": 0
+    },
+    {
+      "spines": 8,
+      "buffer_bytes": 65536,
+      "flows": 4,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 16,
+        "p95": 32,
+        "max": 32
+      },
+      "fabric_dropped_packets": 0,
+      "delivered_quotes": 384,
+      "on_time_quotes": 374,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 223,
+        "p99": 13691,
+        "max": 13722
+      },
+      "opportunities_at_deadline": 182,
+      "seeds_with_all_three_opportunities": 59
+    },
+    {
+      "spines": 8,
+      "buffer_bytes": 65536,
+      "flows": 64,
+      "seeds": 64,
+      "max_background_packets": {
+        "p50": 11,
+        "p95": 13,
+        "max": 13
+      },
+      "fabric_dropped_packets": 0,
+      "delivered_quotes": 384,
+      "on_time_quotes": 384,
+      "offered_quotes": 384,
+      "delivered_quote_latency_ns": {
+        "p50": 3031,
+        "p99": 5801,
+        "max": 5832
+      },
+      "opportunities_at_deadline": 192,
+      "seeds_with_all_three_opportunities": 64
+    }
+  ]
+}

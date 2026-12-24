@@ -102,6 +102,12 @@ jobs:
           ./build/network_factorial --verify | python3 experiments/analyze_network_factorial.py > network_factorial.json
           python3 experiments/validate_network_factorial.py network_factorial.json
           python3 -c "import json; assert json.load(open('experiments/reports/network_factorial.json')) == json.load(open('network_factorial.json'))"
+          cmake --build build --target ecmp_seed_sweep
+          ./build/ecmp_seed_sweep --verify > ecmp_seed_sweep_raw.jsonl
+          ./build/ecmp_seed_sweep --verify > ecmp_seed_sweep_repeat.jsonl
+          cmp ecmp_seed_sweep_raw.jsonl ecmp_seed_sweep_repeat.jsonl
+          python3 experiments/analyze_ecmp_seed_sweep.py < ecmp_seed_sweep_raw.jsonl > ecmp_seed_sweep.json
+          python3 -c "import json; assert json.load(open('experiments/reports/ecmp_seed_sweep.json')) == json.load(open('ecmp_seed_sweep.json'))"
           cmake --build build --target leg_risk
           ./build/leg_risk --verify > leg_risk.json
           python3 experiments/validate_leg_risk.py leg_risk.json
@@ -123,6 +129,8 @@ jobs:
             stage_latency.json
             fixed_point_sensitivity.json
             network_factorial.json
+            ecmp_seed_sweep_raw.jsonl
+            ecmp_seed_sweep.json
             leg_risk.json
             execution_recovery.json
             execution_session.json
