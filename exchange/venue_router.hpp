@@ -105,6 +105,20 @@ public:
   if (!book.cancel(id)) return rejected(route, RouteReject::unknown_order, book.sequence());
   return {route, OrderState::cancelled, RouteReject::none, book.sequence(), 0, {}};
  }
+ std::vector<VenueId> venue_ids() const {
+  std::vector<VenueId> out;for(const auto& [id,books]:venues_){(void)books;out.push_back(id);}return out;
+ }
+ std::vector<std::pair<Route,BookSnapshot>> snapshots() const {
+  std::vector<std::pair<Route,BookSnapshot>> out;
+  for(const auto& [venue,books]:venues_)for(const auto& [instrument,book]:books)
+   out.emplace_back(Route{venue,instrument},book->snapshot());
+  return out;
+ }
+ void restore_book(Route route,const BookSnapshot& state) {
+  add_instrument(route,state.config,state.risk);
+  try{find(route).book->restore(state);}
+  catch(...){venues_.at(route.venue).erase(route.instrument);throw;}
+ }
  std::optional<Order> lookup(Route route, I id) const {
   const auto* book = find(route);
   return book ? book->lookup(id) : std::nullopt;
