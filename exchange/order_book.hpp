@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <list>
+#include <limits>
 #include <map>
 #include <optional>
 #include <stdexcept>
@@ -16,6 +17,7 @@ struct Order{I id{},price{},qty{},participant{};Side side{Side::buy};OrderType t
 struct Fill{I maker{},taker{},price{},qty{};Sequence sequence{};bool operator==(const Fill&)const=default;};
 struct RiskLimits{I max_order_qty{1'000'000},max_notional{1'000'000'000'000LL};};
 struct InstrumentConfig{I tick_size{1},lot_size{1};SelfTradePolicy self_trade{SelfTradePolicy::cancel_aggressor};};
+struct PriceLevel{I price{},quantity{};bool operator==(const PriceLevel&)const=default;};
 struct SubmitResult{OrderState state{OrderState::rejected};I remaining{};std::vector<Fill> fills;};
 class Book{
  using Queue=std::list<Order>;using Levels=std::map<I,Queue>;struct Location{Side side;I price;Queue::iterator node;};
@@ -78,5 +80,18 @@ public:
   return submit_order(replacement);
  }
  std::vector<Fill>amend(I id,I p,I q){return amend_order(id,p,q).fills;}std::optional<Order>lookup(I id)const{auto i=live_.find(id);return i==live_.end()?std::nullopt:std::optional<Order>(*i->second.node);}std::optional<I>best(bool buy)const{const auto&ls=levels(buy?Side::buy:Side::sell);if(ls.empty())return{};return buy?ls.rbegin()->first:ls.begin()->first;}std::size_t size()const{return live_.size();}Sequence sequence()const{return sequence_;}
+ // Aggregate only the best queue, using checked arithmetic.
+ std::optional<PriceLevel> best_level(Side side) const {
+  const auto& book = levels(side);
+  if (book.empty()) return {};
+  const auto& [price, queue] = side == Side::buy ? *book.rbegin() : *book.begin();
+  I total = 0;
+  for (const auto& order : queue) {
+   if (order.qty > std::numeric_limits<I>::max() - total)
+    throw std::overflow_error("best level quantity overflow");
+   total += order.qty;
+  }
+  return PriceLevel{price, total};
+ }
  std::vector<Order> orders()const{std::vector<Order>out;out.reserve(live_.size());auto copy=[&](const Levels&ls){for(const auto&[price,queue]:ls){(void)price;out.insert(out.end(),queue.begin(),queue.end());}};copy(bids_);copy(asks_);std::sort(out.begin(),out.end(),[](const Order&a,const Order&b){return a.id<b.id;});return out;}
 };}
