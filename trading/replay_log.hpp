@@ -7,7 +7,8 @@ namespace trading {
 // Fixed versioned records: magic, contiguous sequence, event tag, eight
 // little-endian 64-bit fields, CRC32. No native object layout is persisted.
 enum class ReplayTag : std::uint64_t {
- venue=1,instrument,seed,venue_seal,command,response,position=20,client_seal,intent
+ venue=1,instrument,seed,venue_seal,command,response,position=20,client_seal,intent,
+ checkpoint_begin=40,checkpoint_book,checkpoint_ids,checkpoint_order,checkpoint_command,checkpoint_fills,checkpoint_seal
 };
 struct ReplayEvent {
  ReplayTag tag{};
@@ -41,6 +42,7 @@ inline ReplayEvent decode_replay(std::span<const std::uint8_t> bytes,std::uint64
 // Single writer, trusted local directory. Explicit short-tail repair only;
 // never discard a complete corrupt frame. Failed append poisons the handle.
 class ReplayLog {
+ std::filesystem::path path_;
  int fd_{-1};
  std::size_t size_{},budget_,discarded_{};
  std::uint64_t next_{1};
@@ -72,7 +74,7 @@ class ReplayLog {
  }
 public:
  explicit ReplayLog(const std::filesystem::path& path,JournalTailPolicy policy=JournalTailPolicy::reject,
-                    std::size_t budget=journal_default_max_bytes):budget_(budget){
+                    std::size_t budget=journal_default_max_bytes):path_(path),budget_(budget){
   auto parent=path.parent_path();if(parent.empty())parent=".";
   int dir=::open(parent.c_str(),O_RDONLY|O_DIRECTORY|O_CLOEXEC);
   journal_check(dir>=0,"open replay directory");
@@ -90,6 +92,44 @@ public:
  std::size_t size_bytes()const{return size_;}
  std::uint64_t next_sequence()const{return next_;}
  bool can_append(std::size_t frames)const{return frames<=(budget_-size_)/replay_frame_bytes;}
+ // Replace the log atomically with a sealed checkpoint, retaining an
+ // appendable descriptor on the new inode. A pre-rename crash leaves the
+ // old log intact; after rename the new complete log is authoritative.
+ void replace(std::span<const ReplayEvent> events,void(*checkpoint)(JournalStage)=journal_noop){
+  if(poisoned_)throw std::logic_error("ambiguous replay log");
+  if(events.empty()||events.size()>budget_/replay_frame_bytes)throw std::length_error("checkpoint exceeds budget");
+  auto parent=path_.parent_path();if(parent.empty())parent=".";
+  auto pattern=path_.string()+".checkpoint.XXXXXX";
+  int dir=::open(parent.c_str(),O_RDONLY|O_DIRECTORY|O_CLOEXEC);
+  journal_check(dir>=0,"open checkpoint directory");
+  int temporary=-1;bool created=false,renamed=false;
+  try{
+   temporary=::mkstemp(pattern.data());journal_check(temporary>=0,"create checkpoint");
+   created=true;
+   journal_check(::fcntl(temporary,F_SETFL,O_APPEND)==0,"set checkpoint append");
+   journal_check(::fcntl(temporary,F_SETFD,FD_CLOEXEC)==0,"set checkpoint cloexec");
+   std::uint64_t sequence=1;
+   for(const auto& event:events){
+    const auto bytes=encode_replay(event,sequence++);std::size_t offset=0;
+    while(offset<bytes.size()){
+     auto n=::write(temporary,bytes.data()+offset,bytes.size()-offset);
+     if(n<0&&errno==EINTR)continue;
+     if(n==0)throw std::runtime_error("zero-length checkpoint write");
+     journal_check(n>0,"write checkpoint");offset+=static_cast<std::size_t>(n);
+    }
+   }
+   checkpoint(JournalStage::written);journal_sync(temporary,"sync checkpoint");checkpoint(JournalStage::synced);
+   journal_check(::rename(pattern.c_str(),path_.c_str())==0,"rename checkpoint");renamed=true;
+   checkpoint(JournalStage::renamed);journal_sync(dir,"sync checkpoint directory");
+   ::close(fd_);fd_=temporary;temporary=-1;
+   size_=events.size()*replay_frame_bytes;next_=sequence;initial_.clear();
+  }catch(...){
+   if(temporary>=0)::close(temporary);
+   if(created&&!renamed)::unlink(pattern.c_str());
+   ::close(dir);poisoned_=true;throw;
+  }
+  ::close(dir);
+ }
  void append(const ReplayEvent& event,void(*checkpoint)(JournalStage)=journal_noop){
   if(poisoned_)throw std::logic_error("ambiguous replay append");
   if(!can_append(1))throw std::length_error("replay budget exceeded");
