@@ -2,7 +2,7 @@
 #include "execution.hpp"
 #include "fabric.hpp"
 #include "opportunity.hpp"
-#include "order_book.hpp"
+#include "venue_router.hpp"
 #include <array>
 #include <iostream>
 #include <map>
@@ -63,11 +63,23 @@ Result run_scenario() {
   QuoteInput{3, 200, 102, 30, 103, 30},
  };
 
+ // Generate the wire feed from the same books which later execute orders.
+ exchange::VenueRouter venue_books;
  std::uint64_t packet_id = 1;
  for (const auto& input : inputs) {
+  const exchange::Route route{input.venue, 7};
+  venue_books.add_venue(input.venue);
+  venue_books.add_instrument(route);
+  require(venue_books.submit(route, {9000 + exchange::I(input.venue) * 2, input.bid,
+   input.bid_size, 900, exchange::Side::buy}).accepted(), "seed bid rejected");
+  require(venue_books.submit(route, {9001 + exchange::I(input.venue) * 2, input.ask,
+   input.ask_size, 900, exchange::Side::sell}).accepted(), "seed ask rejected");
+  const auto quote = venue_books.quote(route);
+  require(quote && quote->bid && quote->ask, "missing exchange quote");
   for (std::uint8_t side = 0; side < 2; ++side) {
+   const auto& level = side ? *quote->ask : *quote->bid;
    Message message{std::uint64_t(side + 1), input.venue * 100 + side,
-    side ? input.ask : input.bid, side ? input.ask_size : input.bid_size,
+    level.price, level.quantity,
     7, market_data::MessageType::add, side};
    const auto wire = market_data::encode(message);
    const auto id = packet_id++;
@@ -119,12 +131,6 @@ Result run_scenario() {
 
  ExecutionTracker tracker;
  tracker.set_position(7, result.initial_position);
- std::map<VenueId, exchange::Book> venue_books;
- venue_books.try_emplace(2);
- venue_books.try_emplace(3);
- venue_books.at(2).submit_order({9002, 104, 10, 900, exchange::Side::buy});
- venue_books.at(3).submit_order({9003, 103, 10, 900, exchange::Side::sell});
-
  const auto& selected = result.opportunities.front();
  const std::array orders{
   ExecutionOrder{1001, selected.buy_venue, selected.instrument, ExecutionSide::buy,
@@ -141,8 +147,8 @@ Result run_scenario() {
    exchange::Order exchange_order{exchange::I(order.client_order_id), order.price, order.quantity, 42,
     order.side == ExecutionSide::buy ? exchange::Side::buy : exchange::Side::sell,
     exchange::OrderType::limit, exchange::TimeInForce::ioc};
-   auto match = venue_books.at(order.venue).submit_order(exchange_order);
-   const bool accepted = match.state != exchange::OrderState::rejected;
+   auto match = venue_books.submit({order.venue, order.instrument}, exchange_order);
+   const bool accepted = match.accepted();
    const auto processing_delay = market.venue(order.venue).execution_latency_ns;
    simulator.schedule_after(processing_delay, [&, order, accepted, fills = match.fills] {
     network::Packet acknowledgement{packet_id++, 20'000 + order.client_order_id,
@@ -163,6 +169,16 @@ Result run_scenario() {
   });
  }
  simulator.run();
+ // The actual exchange books must reflect fills, not just position feedback.
+ const auto sell_book = venue_books.quote({2, 7});
+ const auto buy_book = venue_books.quote({3, 7});
+ const auto untouched = venue_books.quote({1, 7});
+ require(sell_book && !sell_book->bid && sell_book->ask == exchange::PriceLevel{106,20},
+         "sell venue book did not consume bid");
+ require(buy_book && buy_book->ask == exchange::PriceLevel{103,20},
+         "buy venue book did not decrement ask");
+ require(untouched && untouched->bid == exchange::PriceLevel{99,20} &&
+         untouched->ask == exchange::PriceLevel{101,15}, "unrelated venue changed");
  result.fabric = fabric.stats();
  result.simulation_end = simulator.now();
  result.acknowledgements = tracker.acknowledgements();
