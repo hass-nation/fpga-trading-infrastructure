@@ -1,4 +1,4 @@
-#include "reliable_execution.hpp"
+#include "durable_exchange.hpp"
 #include "fabric.hpp"
 
 #include <array>
@@ -37,26 +37,25 @@ CaseResult run_case(CaseConfig config) {
  fabric_config.switch_processing_delay = 10;
  fabric_config.buffer_bytes = 4096;
  network::LeafSpineFabric fabric(simulator, fabric_config);
- exchange::VenueRouter books;
- for (trading::VenueId venue : {1u,2u}) {
-  books.add_venue(venue); books.add_instrument({venue,7});
- }
- require(books.submit({1,7},{901,99,30,900,exchange::Side::buy}).accepted(),"seed rejected");
- require(books.submit({2,7},{902,98,30,900,exchange::Side::buy}).accepted(),"seed rejected");
- trading::IdempotentVenueSession venue_session(books);
+ const trading::VenueGenesis genesis{
+  {1,2},
+  {{{1,7},{},{}},{{2,7},{},{}}},
+  {{{1,7},{901,99,30,900,exchange::Side::buy}},
+   {{2,7},{902,98,30,900,exchange::Side::buy}}}
+ };
  constexpr trading::Value target_position = 4;
  trading::Value actual_position = 14;
- trading::ExecutionTracker initial;
- initial.set_position(7, actual_position);
+ const std::map<trading::InstrumentId,trading::Value> initial{{7,actual_position}};
  char directory[]="/tmp/reliable-execution-XXXXXX";
  require(::mkdtemp(directory)!=nullptr,"temporary directory failed");
  struct Cleanup { std::filesystem::path path; ~Cleanup(){std::error_code ec;std::filesystem::remove_all(path,ec);} } cleanup{directory};
- trading::DurableExecutionReceiver receiver(cleanup.path/"feedback.bin",initial);
+ trading::DurableVenue venue_session(cleanup.path/"venue.bin",&genesis);
+ trading::DurableClient receiver(cleanup.path/"intent.bin",cleanup.path/"feedback.bin",&initial);
  std::uint64_t packet_id = 1;
  std::size_t requests = 0, executions = 0, rejected = 0, lost = 0;
  constexpr std::uint32_t strategy_host = 3;
 
- auto register_order = [&](const ExecutionOrder& order) { receiver.register_order(order); };
+ auto register_order = [&](const ExecutionOrder& order) { receiver.record_intent(order); };
  auto attempt = [&](const ExecutionOrder& order, bool reject, bool suppress, bool duplicate) {
   ++requests;
   fabric.send({packet_id++, 30'000 + order.client_order_id, strategy_host, order.venue - 1, 48},
