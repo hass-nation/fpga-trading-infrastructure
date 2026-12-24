@@ -1,4 +1,4 @@
-#include "durable_journal.hpp"
+#include "append_journal.hpp"
 #include <sys/wait.h>
 #include <array>
 #include <iostream>
@@ -106,8 +106,105 @@ void verify_disk() {
  try { (void)load_feedback_journal(path); } catch (const std::invalid_argument&) { rejected = true; }
  require(rejected, "corrupted disk journal accepted");
 }
+void verify_append() {
+ char directory[] = "/tmp/execution-append-XXXXXX";
+ require(::mkdtemp(directory) != nullptr, "temporary directory failed");
+ struct Cleanup { std::filesystem::path path; ~Cleanup() { std::error_code ec; std::filesystem::remove_all(path, ec); } } cleanup{directory};
+ const auto path = cleanup.path / "append.bin";
+ const auto records = feedback();
+ const auto expected = std::vector<SequencedFeedback>(records.begin(), records.end());
+ {
+  AppendFeedbackJournal journal(path, JournalTailPolicy::reject, 108);
+  require(journal.next_sequence() == 1 && journal.size_bytes() == 0, "new journal state");
+  journal.append(records[0]);
+  require(journal.next_sequence() == 2 && journal.size_bytes() == 54, "append state");
+  bool rejected = false;
+  try { journal.append(records[0]); } catch (const std::invalid_argument&) { rejected = true; }
+  require(rejected && std::filesystem::file_size(path) == 54, "duplicate sequence changed file");
+  journal.append(records[1]);
+  auto third = records[1]; third.sequence = 3;
+  rejected = false;
+  try { journal.append(third); } catch (const std::length_error&) { rejected = true; }
+  require(rejected && journal.size_bytes() == 108, "byte budget changed file");
+ }
+ require(load_feedback_journal(path) == expected, "append format compatibility");
+ bool budget_rejected = false;
+ try { AppendFeedbackJournal journal(path, JournalTailPolicy::reject, 107); }
+ catch (const std::length_error&) { budget_rejected = true; }
+ require(budget_rejected && std::filesystem::file_size(path) == 108, "restart budget changed file");
+ const auto many_path = cleanup.path / "many.bin";
+ std::vector<SequencedFeedback> many;
+ {
+  AppendFeedbackJournal journal(many_path);
+  for (std::uint64_t sequence = 1; sequence <= 128; ++sequence) {
+   auto record = records[0]; record.sequence = sequence; record.message_id += sequence;
+   journal.append(record);
+   many.push_back(record);
+  }
+  require(journal.size_bytes() == many.size() * 54, "unexpected journal size");
+ }
+ require(load_feedback_journal(many_path) == many, "long journal replay mismatch");
+ {
+  AppendFeedbackJournal journal(path);
+  require(journal.next_sequence() == 3, "restart sequence");
+ }
+ // Exhaustively simulate a torn write at every possible nonempty partial-frame length.
+ for (std::size_t tail = 1; tail < 54; ++tail) {
+  persist_feedback_journal(path, records);
+  std::filesystem::resize_file(path, 54 + tail);
+  bool rejected = false;
+  try { AppendFeedbackJournal journal(path); } catch (const std::invalid_argument&) { rejected = true; }
+  require(rejected && std::filesystem::file_size(path) == 54 + tail, "strict recovery altered tail");
+  AppendFeedbackJournal journal(path, JournalTailPolicy::truncate_partial);
+  require(journal.discarded_tail_bytes() == tail && journal.next_sequence() == 2, "tail repair mismatch");
+  journal.append(records[1]);
+  require(load_feedback_journal(path) == expected, "repaired replay mismatch");
+ }
+ // A corrupted complete final frame must not be treated as a short tail.
+ { std::fstream file(path, std::ios::in | std::ios::out | std::ios::binary); file.seekp(60); file.put(char(0xff)); }
+ bool rejected = false;
+ try { AppendFeedbackJournal journal(path, JournalTailPolicy::truncate_partial); }
+ catch (const std::invalid_argument&) { rejected = true; }
+ require(rejected && std::filesystem::file_size(path) == 108, "complete corruption silently discarded");
+ auto gap = records; gap[1].sequence = 3;
+ persist_feedback_journal(path, gap);
+ rejected = false;
+ try { AppendFeedbackJournal journal(path); } catch (const std::invalid_argument&) { rejected = true; }
+ require(rejected, "sequence gap accepted at restart");
+ // A process death after the sync boundary leaves a replayable committed record.
+ persist_feedback_journal(path, std::span<const SequencedFeedback>(records).first(1));
+ const auto child = ::fork();
+ require(child >= 0, "fork failed");
+ if (child == 0) {
+  try {
+   AppendFeedbackJournal journal(path);
+   journal.append(records[1], [](JournalStage s) { if (s == JournalStage::synced) ::_exit(42); });
+  } catch (...) { ::_exit(43); }
+  ::_exit(44);
+ }
+ int status = 0;
+ require(::waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 42, "append crash injection failed");
+ require(load_feedback_journal(path) == expected, "synced append lost on restart");
+ auto restored = tracker(); SequencedExecutionSession session(restored);
+ for (const auto& record : load_feedback_journal(path)) require(session.apply(record), "append replay failed");
+ require(restored.position(7) == 4 && session.expected_sequence() == 3, "append replay state");
+ // An exception after write poisons the writer, so retry cannot create duplicate bytes.
+ persist_feedback_journal(path, std::span<const SequencedFeedback>(records).first(1));
+ {
+  AppendFeedbackJournal journal(path);
+  bool injected = false;
+  try { journal.append(records[1], [](JournalStage s) { if (s == JournalStage::written) throw std::runtime_error("injected"); }); }
+  catch (const std::runtime_error&) { injected = true; }
+  rejected = false;
+  try { journal.append(records[1]); } catch (const std::logic_error&) { rejected = true; }
+  require(injected && rejected, "ambiguous append allowed retry");
+ }
+ AppendFeedbackJournal reopened(path);
+ require(reopened.next_sequence() == 3 && load_feedback_journal(path) == expected, "ambiguous append recovery");
+}
 void verify(const std::array<Result, 4>& results) {
  verify_disk();
+ verify_append();
  require(results[0].position == 4 && results[0].expected_sequence == 3 && results[0].replayed, "restart mismatch");
  require(results[1].position == 4 && results[1].expected_sequence == 3 && results[1].replayed, "tail mismatch");
  require(results[2].health == SessionHealth::escalated && results[2].position == 14, "gap escalation mismatch");
