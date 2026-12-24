@@ -70,3 +70,5 @@ Limitations: single-writer, local POSIX filesystem, surviving in-memory
 venue service, externally retained order intents and positions, no durable
 venue command log, no automatic detection of a completely missing notice,
 no cross-venue atomic execution or physical power-cut qualification.
+
+For the follow-on durable venue and intent-checkpoint implementation, see [Deterministic exchange and client restart](durable_exchange.md).

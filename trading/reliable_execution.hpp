@@ -109,8 +109,8 @@ class DurableExecutionReceiver {
  }
 public:
  explicit DurableExecutionReceiver(const std::filesystem::path& path,ExecutionTracker initial,
-      std::size_t max_bytes=journal_default_max_bytes)
-     :tracker_(std::move(initial)),journal_(path,JournalTailPolicy::reject,max_bytes) {
+      std::size_t max_bytes=journal_default_max_bytes,JournalTailPolicy tail=JournalTailPolicy::reject)
+     :tracker_(std::move(initial)),journal_(path,tail,max_bytes) {
   if(!tracker_.acknowledgements().empty() || !tracker_.fills().empty())
    throw std::invalid_argument("receiver baseline already contains feedback");
   std::uint64_t expected=1;
