@@ -18,6 +18,7 @@ struct Fill{I maker{},taker{},price{},qty{};Sequence sequence{};bool operator==(
 struct RiskLimits{I max_order_qty{1'000'000},max_notional{1'000'000'000'000LL};};
 struct InstrumentConfig{I tick_size{1},lot_size{1};SelfTradePolicy self_trade{SelfTradePolicy::cancel_aggressor};};
 struct PriceLevel{I price{},quantity{};bool operator==(const PriceLevel&)const=default;};
+struct BookSnapshot{InstrumentConfig config;RiskLimits risk;Sequence sequence{};std::vector<I> historical;std::vector<Order> fifo;};
 struct SubmitResult{OrderState state{OrderState::rejected};I remaining{};std::vector<Fill> fills;};
 class Book{
  using Queue=std::list<Order>;using Levels=std::map<I,Queue>;struct Location{Side side;I price;Queue::iterator node;};
@@ -92,6 +93,37 @@ public:
    total += order.qty;
   }
   return PriceLevel{price, total};
+ }
+ BookSnapshot snapshot() const {
+  BookSnapshot result{config_,risk_,sequence_,{},{}};
+  result.historical.assign(used_ids_.begin(),used_ids_.end());
+  std::sort(result.historical.begin(),result.historical.end());
+  auto copy=[&](const Levels& ls){for(const auto& [price,queue]:ls){(void)price;result.fifo.insert(result.fifo.end(),queue.begin(),queue.end());}};
+  copy(bids_);copy(asks_);return result;
+ }
+ // Restore into a newly configured, empty book. Preserve list order, not
+ // sorted order IDs, because amendments can change time priority.
+ void restore(const BookSnapshot& state) {
+  if(sequence_||!live_.empty()||!used_ids_.empty()||
+     config_.tick_size!=state.config.tick_size||config_.lot_size!=state.config.lot_size||
+     config_.self_trade!=state.config.self_trade||risk_.max_order_qty!=state.risk.max_order_qty||
+     risk_.max_notional!=state.risk.max_notional||state.sequence<state.historical.size())
+   throw std::invalid_argument("invalid book snapshot state");
+  Book staged(config_,risk_);
+  std::unordered_set<I> history;
+  for(auto id:state.historical)if(id<=0||!history.insert(id).second)
+   throw std::invalid_argument("invalid historical ID");
+  for(const auto& o:state.fifo){
+   if((o.side!=Side::buy&&o.side!=Side::sell)||o.type!=OrderType::limit||o.tif!=TimeInForce::gtc||
+      !history.contains(o.id)||staged.live_.contains(o.id))throw std::invalid_argument("invalid resting snapshot order");
+   staged.validate(o);
+   auto& q=staged.levels(o.side)[o.price];q.push_back(o);
+   staged.live_.emplace(o.id,Location{o.side,o.price,std::prev(q.end())});
+  }
+  if(!staged.bids_.empty()&&!staged.asks_.empty()&&staged.bids_.rbegin()->first>=staged.asks_.begin()->first)
+   throw std::invalid_argument("crossed book snapshot");
+  bids_.swap(staged.bids_);asks_.swap(staged.asks_);live_.swap(staged.live_);
+  used_ids_.swap(history);sequence_=state.sequence;
  }
  std::vector<Order> orders()const{std::vector<Order>out;out.reserve(live_.size());auto copy=[&](const Levels&ls){for(const auto&[price,queue]:ls){(void)price;out.insert(out.end(),queue.begin(),queue.end());}};copy(bids_);copy(asks_);std::sort(out.begin(),out.end(),[](const Order&a,const Order&b){return a.id<b.id;});return out;}
 };}
