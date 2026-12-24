@@ -47,6 +47,39 @@ public:
  explicit IdempotentVenueSession(exchange::VenueRouter& router):router_(router){}
  bool healthy() const { return healthy_; }
  std::size_t command_count() const { return commands_.size(); }
+ std::vector<std::pair<ExecutionOrder,CachedExecution>> cached_responses() const {
+  std::vector<std::pair<ExecutionOrder,CachedExecution>> out;
+  for(const auto& [id,entry]:commands_){(void)id;out.emplace_back(entry.order,entry.result);}
+  std::sort(out.begin(),out.end(),[](const auto& a,const auto& b){
+   return a.second.notices.front().message_id<b.second.notices.front().message_id;
+  });
+  return out;
+ }
+ std::uint64_t next_message_id()const{return next_message_;}
+ // Checkpoint restores responses without matching again. IDs must cover
+ // the original contiguous allocation order; never silently renumber.
+ void restore_cached(const ExecutionOrder& order,CachedExecution response) {
+  if(!healthy_||!order.client_order_id||!order.venue||!order.instrument||order.price<=0||order.quantity<=0||
+     (order.side!=ExecutionSide::buy&&order.side!=ExecutionSide::sell)||response.notices.empty()||
+     commands_.contains(order.client_order_id))throw std::invalid_argument("invalid cached command");
+  Value remaining=order.quantity;
+  auto expected=next_message_;
+  for(std::size_t i=0;i<response.notices.size();++i){
+   const auto& n=response.notices[i];
+   if(expected==std::numeric_limits<std::uint64_t>::max()||n.message_id!=expected++||
+      n.client_order_id!=order.client_order_id)throw std::invalid_argument("invalid cached notice identity");
+   if(i==0){
+    if(n.kind!=FeedbackKind::acknowledgement||n.accepted!=response.accepted||n.price||n.quantity)
+     throw std::invalid_argument("invalid cached acknowledgement");
+   }else{
+    if(!response.accepted||n.kind!=FeedbackKind::fill||n.accepted||n.price<=0||n.quantity<=0||
+       n.quantity>remaining||(order.side==ExecutionSide::buy?n.price>order.price:n.price<order.price))
+     throw std::invalid_argument("invalid cached fill");
+    remaining-=n.quantity;
+   }
+  }
+  commands_.emplace(order.client_order_id,Entry{order,std::move(response)});next_message_=expected;
+ }
  // force_reject is an experiment fault injection, not a command field.
  // Its first outcome is cached; retries cannot change that outcome.
  CommandOutcome submit(const ExecutionOrder& order,bool force_reject=false) {
