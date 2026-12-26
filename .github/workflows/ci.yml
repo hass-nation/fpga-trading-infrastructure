@@ -42,6 +42,24 @@ jobs:
           vvp pipelined_differential_tb
           .venv/bin/python fpga/cocotb/run_score_pipeline.py
       - run: |
+          g++ -std=c++20 -O2 -Wall -Wextra -Werror -Imarket_data fpga/tools/generate_stream_vectors.cpp -o generate_stream_vectors
+          ./generate_stream_vectors > stream_vectors.txt
+          ./generate_stream_vectors > stream_vectors_repeat.txt
+          cmp stream_vectors.txt stream_vectors_repeat.txt
+          python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
+          iverilog -g2012 -Wall -s streaming_ranker_tb -o streaming_ranker_tb fpga/rtl/binary_message_decoder.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
+          vvp streaming_ranker_tb +vectors=stream_vectors.txt > streaming_ranker_sim.txt
+          cat streaming_ranker_sim.txt
+          grep 'PASS streaming' streaming_ranker_sim.txt
+      - run: python3 fpga/tools/synthesize_streaming_ranker.py --output streaming_ranker_synthesis.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: streaming-ranker-results
+          path: |
+            streaming_ranker_sim.txt
+            streaming_ranker_synthesis.json
+          if-no-files-found: error
+      - run: |
           yosys -p "read_verilog -sv fpga/rtl/saturating_score_pipeline.sv; hierarchy -top saturating_score_pipeline; proc; opt; check"
           yosys -p "read_verilog -sv fpga/rtl/binary_message_decoder.sv; hierarchy -top binary_message_decoder; proc; opt; check"
           yosys -p "read_verilog -sv fpga/rtl/top_k_selector.sv; hierarchy -top top_k_selector; proc; opt; check"
