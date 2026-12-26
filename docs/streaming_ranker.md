@@ -50,7 +50,8 @@ g++ -std=c++20 -O2 -Wall -Wextra -Werror -Imarket_data \
 python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
 iverilog -g2012 -Wall -s streaming_ranker_tb -o streaming_ranker_tb \
   fpga/rtl/binary_message_decoder.sv fpga/rtl/pipelined_saturating_score.sv \
-  fpga/rtl/top_k_selector.sv fpga/rtl/streaming_opportunity_ranker.sv \
+  fpga/rtl/top_k_selector.sv fpga/rtl/opportunity_rank_core.sv \
+  fpga/rtl/streaming_opportunity_ranker.sv \
   fpga/testbench/streaming_ranker_tb.sv
 vvp streaming_ranker_tb +vectors=stream_vectors.txt
 python3 fpga/tools/synthesize_streaming_ranker.py --output streaming_ranker_synthesis.json
@@ -66,3 +67,5 @@ mid-frame, full scoreboard comparison and output stability. CI publishes
 simulation-cycle counts and ECP5 mapped primitive counts, not physical latency
 or achieved clock frequency. Place-and-route with a board-specific interface
 and clock constraints is a separate milestone.
+
+The ranking and frame/descriptor join logic is shared with the [64-bit wide ingress](wide_streaming_ranker.md).

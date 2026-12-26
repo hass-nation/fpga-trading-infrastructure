@@ -22,7 +22,7 @@ module streaming_ranker_tb;
  end
  always @(posedge clock) if(reset_n)begin
   cycles<=cycles+1;
-  if(dut.score_out_valid&&!dut.score_out_ready)rank_stalls<=rank_stalls+1;
+  if(dut.core.score_out_valid&&!dut.core.score_out_ready)rank_stalls<=rank_stalls+1;
   if(descriptor_valid&&!descriptor_ready)descriptor_stalls<=descriptor_stalls+1;
  end
  function automatic [31:0] next_rng(input[31:0] x);

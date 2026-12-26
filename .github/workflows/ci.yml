@@ -47,11 +47,33 @@ jobs:
           ./generate_stream_vectors > stream_vectors_repeat.txt
           cmp stream_vectors.txt stream_vectors_repeat.txt
           python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
-          iverilog -g2012 -Wall -s streaming_ranker_tb -o streaming_ranker_tb fpga/rtl/binary_message_decoder.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
+          iverilog -g2012 -Wall -s streaming_ranker_tb -o streaming_ranker_tb fpga/rtl/binary_message_decoder.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
           vvp streaming_ranker_tb +vectors=stream_vectors.txt > streaming_ranker_sim.txt
           cat streaming_ranker_sim.txt
           grep 'PASS streaming' streaming_ranker_sim.txt
       - run: python3 fpga/tools/synthesize_streaming_ranker.py --output streaming_ranker_synthesis.json
+      - run: |
+          python3 fpga/tools/validate_wide_transport.py stream_vectors.txt
+          iverilog -g2012 -Wall -s wide_decoder_tb -o wide_decoder_tb fpga/rtl/wide_market_frame_decoder.sv fpga/testbench/wide_decoder_tb.sv
+          vvp wide_decoder_tb > wide_decoder_sim.txt
+          cat wide_decoder_sim.txt
+          iverilog -g2012 -Wall -s wide_streaming_ranker_tb -o wide_streaming_ranker_tb fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/testbench/wide_streaming_ranker_tb.sv
+          vvp wide_streaming_ranker_tb +vectors=stream_vectors.txt > wide_ranker_sim.txt
+          cat wide_ranker_sim.txt
+          grep 'PASS wide streaming' wide_ranker_sim.txt
+          grep 'PASS malformed packet and mismatched last recovery' wide_ranker_sim.txt
+      - run: python3 fpga/tools/prove_stream_fifo.py --output wide_fifo_proof.json
+      - run: python3 fpga/tools/ecp5_wide_ranker_place_route.py --output wide_ranker_pnr.json
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wide-ranker-results
+          path: |
+            wide_decoder_sim.txt
+            wide_ranker_sim.txt
+            wide_fifo_proof.json
+            wide_ranker_pnr.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: streaming-ranker-results
