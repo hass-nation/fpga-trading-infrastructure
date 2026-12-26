@@ -13,6 +13,7 @@ SOURCES = [
     "fpga/rtl/binary_message_decoder.sv",
     "fpga/rtl/pipelined_saturating_score.sv",
     "fpga/rtl/top_k_selector.sv",
+    "fpga/rtl/opportunity_rank_core.sv",
     "fpga/rtl/streaming_opportunity_ranker.sv",
 ]
 TOP = "streaming_opportunity_ranker"
