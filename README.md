@@ -56,6 +56,8 @@ A named-device flow compares the original two-register scorer with a six-registe
 
 A 128-case full-factorial network experiment measures delivered-quote tails, drops, and opportunity survival across topology, bandwidth, buffers, load, queue discipline, switching mode, and ECMP seed; see `docs/network_factorial_experiment.md`. A separate 1,024-case ECMP seed sweep measures path imbalance, delivered quote latency and fixed-deadline opportunity survival across 64 seeds; see `docs/ecmp_seed_sweep.md`.
 
+The wide 64-bit ranker now has an opt-in dual-clock receive interface with a Gray-pointer FIFO, synchronized reset release and start-of-packet recovery. See `docs/cdc_streaming_ranker.md` for the transport contract, verification and physical CDC limitations.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones
