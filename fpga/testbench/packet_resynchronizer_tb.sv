@@ -38,7 +38,8 @@ module packet_resynchronizer_tb;
   fork
    put(20,1,0,0);
    begin
-    wait(out_valid);repeat(5)begin @(posedge clock);if(in_ready||!out_last||out_keep!=0||out_batch_last)$fatal(1,"repair advanced while stalled");end
+    // Wait for the new input beat, not the previous delta-cycle output.
+    wait(in_valid&&in_sop&&in_data==64'd20&&out_valid);repeat(5)begin @(posedge clock);if(in_ready||!out_last||out_keep!=0||out_batch_last)$fatal(1,"repair advanced while stalled");end
     @(negedge clock);out_ready=1;
    end
   join
