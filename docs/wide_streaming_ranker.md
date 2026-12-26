@@ -99,3 +99,7 @@ hidden, while an implementation failure fails CI. The scan harness adds
 registers and has unconstrained external pins; estimates are not board
 measurements, and its resource counts are not directly comparable to the
 bare serial ranker. No bitstream is deployed to physical hardware.
+
+For an independent receive clock and explicit SOP-based packet recovery, see
+[the dual-clock wrapper](cdc_streaming_ranker.md). The single-clock interface
+and its reset/recovery semantics above remain unchanged.
