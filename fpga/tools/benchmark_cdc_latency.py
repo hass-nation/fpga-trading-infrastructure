@@ -87,6 +87,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output",required=True,type=Path)
     parser.add_argument("--samples",required=True,type=Path)
+    parser.add_argument("--split-products",action="store_true")
     args=parser.parse_args()
     cases=[]
     with tempfile.TemporaryDirectory(prefix="cdc-bench-") as tmp, args.samples.open("w",newline="",encoding="utf-8") as f:
@@ -94,7 +95,7 @@ def main():
         writer.writerow(["cdc_depth","rx_period_ps","rank_period_ps","profile","sequence","sop_ps","last_rx_ps","join_ps","rank_ps"])
         for depth in DEPTHS:
             executable=Path(tmp)/"cdc_latency_tb"
-            subprocess.run(["iverilog","-g2012","-Wall","-s","cdc_latency_tb",f"-Pcdc_latency_tb.CDC_DEPTH={depth}","-o",str(executable),*SOURCES,TB],cwd=ROOT,check=True)
+            subprocess.run(["iverilog","-g2012","-Wall","-s","cdc_latency_tb",f"-Pcdc_latency_tb.CDC_DEPTH={depth}",f"-Pcdc_latency_tb.SPLIT_PRODUCTS={int(args.split_products)}","-o",str(executable),*SOURCES,TB],cwd=ROOT,check=True)
             for period in RX_PERIODS:
                 for profile in PROFILES:
                     completed=subprocess.run(["vvp",str(executable),f"+rx_period={period}",f"+profile={profile}"],cwd=ROOT,text=True,capture_output=True,timeout=60)
@@ -108,7 +109,7 @@ def main():
     if len(cases)!=18:
         raise RuntimeError("incomplete matrix")
     report={"schema":"cdc-latency-matrix-v1","measurement":"digital RTL simulation, picosecond timestamps",
-            "total_frames":sum(case["frames"] for case in cases),"cases":cases,
+            "split_products":args.split_products,"total_frames":sum(case["frames"] for case in cases),"cases":cases,
             "simulator":subprocess.check_output(["iverilog","-V"],text=True,stderr=subprocess.DEVNULL).splitlines()[0],
             "source_sha256":{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in [*SOURCES,TB]},
             "samples_sha256":hashlib.sha256(args.samples.read_bytes()).hexdigest(),
