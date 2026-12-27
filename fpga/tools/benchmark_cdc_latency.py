@@ -89,9 +89,12 @@ def main():
     parser.add_argument("--samples",required=True,type=Path)
     parser.add_argument("--split-products",action="store_true")
     parser.add_argument("--parallel-topk",action="store_true")
+    parser.add_argument("--registered-ready",action="store_true")
     args=parser.parse_args()
-    all_sources=[*SOURCES,"fpga/rtl/top_k_parallel.sv",TB]
+    all_sources=[*SOURCES,"fpga/rtl/top_k_parallel.sv","fpga/rtl/registered_rank_core.sv","fpga/rtl/registered_ready_fifo.sv",TB]
     sources=["fpga/rtl/top_k_parallel.sv" if p=="fpga/rtl/top_k_selector.sv" else p for p in SOURCES] if args.parallel_topk else SOURCES
+    if args.registered_ready:
+        sources=[q for p in sources for q in (["fpga/rtl/registered_ready_fifo.sv","fpga/rtl/registered_rank_core.sv"] if p=="fpga/rtl/opportunity_rank_core.sv" else [p])]
     defines=["-DFPGA_PARALLEL_TOPK"] if args.parallel_topk else []
     cases=[]
     with tempfile.TemporaryDirectory(prefix="cdc-bench-") as tmp, args.samples.open("w",newline="",encoding="utf-8") as f:
@@ -113,7 +116,7 @@ def main():
     if len(cases)!=18:
         raise RuntimeError("incomplete matrix")
     report={"schema":"cdc-latency-matrix-v1","measurement":"digital RTL simulation, picosecond timestamps",
-            "split_products":args.split_products,"parallel_topk":args.parallel_topk,"total_frames":sum(case["frames"] for case in cases),"cases":cases,
+            "split_products":args.split_products,"parallel_topk":args.parallel_topk,"registered_ready":args.registered_ready,"total_frames":sum(case["frames"] for case in cases),"cases":cases,
             "simulator":subprocess.check_output(["iverilog","-V"],text=True,stderr=subprocess.DEVNULL).splitlines()[0],
             "source_sha256":{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in all_sources},"compiled_sources":[*sources,TB],"defines":defines,
             "samples_sha256":hashlib.sha256(args.samples.read_bytes()).hexdigest(),

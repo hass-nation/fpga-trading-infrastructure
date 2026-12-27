@@ -66,6 +66,8 @@ The opt-in twelve-stage DSP partial-product scorer separates products and clamps
 
 The build-selectable parallel top-K selector performs local slot insertion without a global index while preserving the exact ordering, batch behavior and one-input-per-cycle contract. See `docs/topk_parallel.md` for oracle verification, formal checks and ECP5 experiments.
 
+A build-selectable registered-ready rank boundary cuts the sink-to-source combinational backpressure path at the cost of one scoring cycle and two outstanding credits. See `docs/registered_ready_boundary.md` for the FIFO contract, proof, integration and timing experiment.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones

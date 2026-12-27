@@ -109,18 +109,20 @@ def measure_paths(paths,links):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed",type=int,required=True,choices=(1,2))
-    parser.add_argument("--variant",choices=("reference","optimized","split","parallel","parallel-six"),default="optimized")
+    parser.add_argument("--variant",choices=("reference","optimized","split","parallel","parallel-six","registered-six","registered-split"),default="optimized")
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--raw-report",type=Path,required=True)
     args=parser.parse_args()
     sources=[*SOURCES,TARGET]
-    all_sources=[*sources,"fpga/rtl/top_k_parallel.sv"]
+    all_sources=[*sources,"fpga/rtl/top_k_parallel.sv","fpga/rtl/registered_rank_core.sv","fpga/rtl/registered_ready_fifo.sv"]
     optimized=int(args.variant!="reference")
-    split=int(args.variant in ("split","parallel"))
-    parallel=int(args.variant in ("parallel","parallel-six"))
+    split=int(args.variant in ("split","parallel","registered-split"))
+    parallel=int(args.variant in ("parallel","parallel-six","registered-six","registered-split"))
+    registered=int(args.variant in ("registered-six","registered-split"))
     # Legacy modes compile exactly the pre-milestone source list and options.
     # The alternative implements the same selector module ABI.
     if parallel:sources=["fpga/rtl/top_k_parallel.sv" if p=="fpga/rtl/top_k_selector.sv" else p for p in sources]
+    if registered:sources=[q for p in sources for q in (["fpga/rtl/registered_ready_fifo.sv","fpga/rtl/registered_rank_core.sv"] if p=="fpga/rtl/opportunity_rank_core.sv" else [p])]
     defines="-DFPGA_PARALLEL_TOPK " if parallel else ""
     with tempfile.TemporaryDirectory(prefix="cdc-pnr-") as tmp:
         netlist,config,report,sdf,constraints=(Path(tmp)/x for x in ("mapped.json","design.config","report.json","design.sdf","clocks.py"))
@@ -147,7 +149,7 @@ def main():
         links=sdf_interconnects(sdf.read_text())
         paths=measure_paths(paths,links)
         version=subprocess.run(["nextpnr-ecp5","--version"],check=True,capture_output=True,text=True)
-        result={"schema":"ecp5-cdc-timing-v1","target":{"device":"LFE5U-85F","package":"CABGA381","speed":6},"top":TOP,"seed":args.seed,"variant":args.variant,"optimized_score":optimized,"split_products":split,"parallel_topk":parallel,
+        result={"schema":"ecp5-cdc-timing-v1","target":{"device":"LFE5U-85F","package":"CABGA381","speed":6},"top":TOP,"seed":args.seed,"variant":args.variant,"optimized_score":optimized,"split_products":split,"parallel_topk":parallel,"registered_ready":registered,
                 "tools":{"yosys":subprocess.check_output(["yosys","-V"],text=True).strip(),"nextpnr":(version.stdout or version.stderr).strip()},
                 "clocks":results,"gray_buses":paths,"utilization":raw["utilization"],
                 "source_sha256":{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in all_sources},"compiled_sources":sources,"defines":["FPGA_PARALLEL_TOPK"] if parallel else [],
