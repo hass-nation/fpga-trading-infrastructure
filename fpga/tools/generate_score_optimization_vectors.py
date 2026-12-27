@@ -70,9 +70,11 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir",type=Path,required=True)
     parser.add_argument("--report",type=Path,required=True)
+    parser.add_argument("--include-odd",action="store_true")
     args=parser.parse_args();args.output_dir.mkdir(parents=True,exist_ok=True)
     cases=[]
-    for width in WIDTHS:
+    widths=(*WIDTHS,9,17,33) if args.include_odd else WIDTHS
+    for width in widths:
         file=args.output_dir/f"score_w{width}.txt";mask=(1<<width)-1
         coverage={};sat_count=0;min_abs=0;min_abs_no_sat=0;total=0
         def word(x):return f"{x&mask:0{(width+3)//4}x}"
@@ -92,7 +94,7 @@ def main():
                       "min_position_without_arithmetic_saturation":min_abs_no_sat,"operation_coverage":coverage,
                       "sha256":hashlib.sha256(file.read_bytes()).hexdigest()})
         print(f"PASS independent oracle width={width} vectors={total} saturated={sat_count} min-position-clamp-no-flag={min_abs_no_sat}")
-    args.report.write_text(json.dumps({"schema":"score-optimization-vectors-v1","cases":cases,"total_vectors":COUNT*len(WIDTHS)},indent=2)+"\n")
+    args.report.write_text(json.dumps({"schema":"score-optimization-vectors-v1","cases":cases,"total_vectors":COUNT*len(widths)},indent=2)+"\n")
 
 
 if __name__=="__main__":

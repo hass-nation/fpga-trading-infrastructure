@@ -2,7 +2,7 @@
 // Timing-only harness. RX and rank each load/capture using THEIR OWN clock.
 // No transfer of scan data, scan enables or observations between domains.
 // External control pins must be synchronous to their named domain; not a board ABI.
-module ecp5_cdc_ranker_target #(parameter integer OPTIMIZED_SCORE=1)(
+module ecp5_cdc_ranker_target #(parameter integer OPTIMIZED_SCORE=1, SPLIT_PRODUCTS=0)(
  input logic clock,rx_clock,reset_n,
  input logic rank_shift_in,rank_scan_enable,rank_apply,rank_capture,rank_shift_out,
  input logic rx_shift_in,rx_scan_enable,rx_apply,rx_capture,
@@ -54,5 +54,5 @@ module ecp5_cdc_ranker_target #(parameter integer OPTIMIZED_SCORE=1)(
    else if(rank_shift_out)rank_observation<={1'b0,rank_observation[907:1]};
   end
  end
- cdc_streaming_opportunity_ranker #(.WIDTH(32),.K(4),.FIFO_DEPTH(4),.CDC_DEPTH(8),.OPTIMIZED_SCORE(OPTIMIZED_SCORE)) dut(.*);
+ cdc_streaming_opportunity_ranker #(.WIDTH(32),.K(4),.FIFO_DEPTH(4),.CDC_DEPTH(8),.OPTIMIZED_SCORE(OPTIMIZED_SCORE),.SPLIT_PRODUCTS(SPLIT_PRODUCTS)) dut(.*);
 endmodule

@@ -27,7 +27,7 @@ def critical_path(raw,clock):
 def load_report(root,variant,seed):
     directory=root/f"cdc-route-{variant}-seed-{seed}"
     r=json.loads((directory/"cdc_timing.json").read_text());raw=json.loads((directory/"cdc_pnr_raw.json").read_text())
-    if r["schema"]!="ecp5-cdc-timing-v1" or r["variant"]!=variant or r["seed"]!=seed or r["optimized_score"]!=int(variant=="optimized"):
+    if r["schema"]!="ecp5-cdc-timing-v1" or r["variant"]!=variant or r["seed"]!=seed or r["optimized_score"]!=int(variant!="reference") or r.get("split_products",0)!=int(variant=="split"):
         raise ValueError("mismatched implementation artifact")
     for name,expected in (("clock",20),("rx_clock",40)):
         c=r["clocks"][name];actual=raw["fmax"][c["routed_net"]]
@@ -46,23 +46,26 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts",required=True,type=Path)
     parser.add_argument("--output",required=True,type=Path)
+    parser.add_argument("--split-products",action="store_true")
     args=parser.parse_args();pairs=[];identity=None
+    variants=("optimized","split") if args.split_products else VARIANTS
     for seed in SEEDS:
         pair={"seed":seed}
-        for variant in VARIANTS:
+        for variant in variants:
             r,summary=load_report(args.artifacts,variant,seed)
             signature={key:r[key] for key in ("target","top","tools","source_sha256")}
             if identity is None:identity=signature
             if signature!=identity:
                 raise ValueError("tool, target or source mismatch; A/B run not comparable")
             pair[variant]=summary
-        before,after=pair["reference"],pair["optimized"]
+        before,after=pair[variants[0]],pair[variants[1]]
         pair["rank_fmax_ratio"]=after["rank_fmax_mhz"]/before["rank_fmax_mhz"]
+        pair["scorer_latency_ns_at_routed_fmax"]={variants[0]:1000*6/before["rank_fmax_mhz"],variants[1]:1000*(12 if args.split_products else 6)/after["rank_fmax_mhz"]}
         pair["resource_delta"]={key:after["resources"][key]-before["resources"][key] for key in RESOURCES}
         pairs.append(pair)
     ratios=[p["rank_fmax_ratio"] for p in pairs]
     geomean=math.prod(ratios)**(1/len(ratios))
-    result={"schema":"score-route-ab-v1","identity":identity,"matched_seeds":pairs,
+    result={"schema":"score-route-ab-v1","variants":variants,"identity":identity,"matched_seeds":pairs,
             "geomean_rank_fmax_ratio":geomean,"each_seed_improved":all(r>1 for r in ratios),
             "goal_met":geomean>=1.10 and all(r>1 for r in ratios),
             "limits":["Two seeds, same tool/target/constraints/source and compile-time mode only.",

@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Shared frame/descriptor join and scoring engine. frame_last is authoritative.
 module opportunity_rank_core #(
- parameter integer WIDTH=32, parameter integer K=4, parameter integer OPTIMIZED_SCORE=1
+ parameter integer WIDTH=32, parameter integer K=4, parameter integer OPTIMIZED_SCORE=1, parameter integer SPLIT_PRODUCTS=0
 )(
  input logic clock,reset_n,
  input logic batch_valid,output logic batch_ready,input logic [63:0] batch_first_sequence,
@@ -28,7 +28,7 @@ module opportunity_rank_core #(
  logic [1:0] state;
  logic [63:0] expected_sequence;
  logic batch_error;
- logic [3:0] pending;
+ logic [3:0] pending; // Both supported capacities fit; value tracks accepted minus ranked.
  logic [$clog2(K)-1:0] index;
  logic [$clog2(K+1)-1:0] count;
  logic join_bad,score_eligible,join_fire;
@@ -53,6 +53,17 @@ module opportunity_rank_core #(
  assign rank_fire=score_out_valid&&score_out_ready;
  // Pack source sequence after instrument ID. Top-K's final ascending ID tie
  // break thus retains the earlier sequence for otherwise identical candidates.
+ if(SPLIT_PRODUCTS)begin : split_score
+ dsp_pipelined_saturating_score #(.WIDTH(WIDTH),.ID_WIDTH(IW)) scorer(
+  .clock,.reset_n,.input_valid(score_valid),.input_ready(score_ready),
+  .gross_profit,.fees,.quantity,.position,.quote_age,.execution_latency,
+  .gross_weight,.fee_weight,.liquidity_weight,.inventory_weight,.age_weight,.latency_weight,
+  .instrument_id({frame_instrument,frame_sequence}),.buy_venue_id({64'b0,buy_venue}),.sell_venue_id({64'b0,sell_venue}),
+  .output_valid(score_out_valid),.output_ready(score_out_ready),.score(scored),
+  .output_gross_profit(scored_gross),.output_fees(scored_fees),.output_quantity(scored_qty),
+  .output_instrument_id(scored_instrument),.output_buy_venue_id(scored_buy),.output_sell_venue_id(scored_sell),
+  .saturated(score_sat),.cycle_count(),.accepted_count(),.emitted_count(),.stall_cycle_count(),.saturation_count());
+ end else begin : six_score
  pipelined_saturating_score #(.WIDTH(WIDTH),.ID_WIDTH(IW),.OPTIMIZED(OPTIMIZED_SCORE)) scorer(
   .clock,.reset_n,.input_valid(score_valid),.input_ready(score_ready),
   .gross_profit,.fees,.quantity,.position,.quote_age,.execution_latency,
@@ -62,6 +73,7 @@ module opportunity_rank_core #(
   .output_gross_profit(scored_gross),.output_fees(scored_fees),.output_quantity(scored_qty),
   .output_instrument_id(scored_instrument),.output_buy_venue_id(scored_buy),.output_sell_venue_id(scored_sell),
   .saturated(score_sat),.cycle_count(),.accepted_count(),.emitted_count(),.stall_cycle_count(),.saturation_count());
+ end
  top_k_selector #(.WIDTH(WIDTH),.ID_WIDTH(IW),.K(K)) selector(
   .clock,.reset_n,.clear(batch_valid&&batch_ready),
   .candidate_valid(score_out_valid&&rank_enable),.candidate_ready(selector_ready),
