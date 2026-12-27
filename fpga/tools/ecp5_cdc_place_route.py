@@ -114,13 +114,18 @@ def main():
     parser.add_argument("--raw-report",type=Path,required=True)
     args=parser.parse_args()
     sources=[*SOURCES,TARGET]
+    all_sources=[*sources,"fpga/rtl/top_k_parallel.sv"]
     optimized=int(args.variant!="reference")
     split=int(args.variant in ("split","parallel"))
     parallel=int(args.variant in ("parallel","parallel-six"))
+    # Legacy modes compile exactly the pre-milestone source list and options.
+    # The alternative implements the same selector module ABI.
+    if parallel:sources=["fpga/rtl/top_k_parallel.sv" if p=="fpga/rtl/top_k_selector.sv" else p for p in sources]
+    defines="-DFPGA_PARALLEL_TOPK " if parallel else ""
     with tempfile.TemporaryDirectory(prefix="cdc-pnr-") as tmp:
         netlist,config,report,sdf,constraints=(Path(tmp)/x for x in ("mapped.json","design.config","report.json","design.sdf","clocks.py"))
         constraints.write_text("".join(f'ctx.addClock("{clock}", {mhz})\n' for clock,mhz in CLOCKS.items()))
-        subprocess.run(["yosys","-q","-p",f'read_verilog -sv {" ".join(sources)}; chparam -set OPTIMIZED_SCORE {optimized} -set SPLIT_PRODUCTS {split} -set PARALLEL_TOPK {parallel} {TOP}; synth_ecp5 -top {TOP} -json "{netlist}"; check -assert'],cwd=ROOT,check=True)
+        subprocess.run(["yosys","-q","-p",f'read_verilog -sv {defines}{" ".join(sources)}; chparam -set OPTIMIZED_SCORE {optimized} -set SPLIT_PRODUCTS {split} {TOP}; synth_ecp5 -top {TOP} -json "{netlist}"; check -assert'],cwd=ROOT,check=True)
         paths=gray_paths(json.loads(netlist.read_text())["modules"][TOP])
         print("Verified eight mapped two-stage pointer synchronizer chains",flush=True)
         subprocess.run(["nextpnr-ecp5","--85k","--package","CABGA381","--speed","6","--seed",str(args.seed),
@@ -145,7 +150,7 @@ def main():
         result={"schema":"ecp5-cdc-timing-v1","target":{"device":"LFE5U-85F","package":"CABGA381","speed":6},"top":TOP,"seed":args.seed,"variant":args.variant,"optimized_score":optimized,"split_products":split,"parallel_topk":parallel,
                 "tools":{"yosys":subprocess.check_output(["yosys","-V"],text=True).strip(),"nextpnr":(version.stdout or version.stderr).strip()},
                 "clocks":results,"gray_buses":paths,"utilization":raw["utilization"],
-                "source_sha256":{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in sources},
+                "source_sha256":{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in all_sources},"compiled_sources":sources,"defines":["FPGA_PARALLEL_TOPK"] if parallel else [],
                 "sdf_sha256":hashlib.sha256(sdf.read_bytes()).hexdigest(),"text_config_sha256":hashlib.sha256(config.read_bytes()).hexdigest(),
                 "limits":["Timing-only scan harness; unconstrained external pins; no deployed bitstream.",
                           "Gray checks use routed SDF interconnect only, not clock-to-Q, setup/hold, clock skew or MTBF.",

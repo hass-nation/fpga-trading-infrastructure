@@ -12,6 +12,9 @@ def main():
     if base.get("parallel_topk") or not par.get("parallel_topk") or base.get("split_products")!=par.get("split_products"):
         raise ValueError("unexpected compile-time variants")
     for r,fn in ((base,a.baseline_samples),(par,a.parallel_samples)):
+        expected=r["parallel_topk"]
+        if ("fpga/rtl/top_k_parallel.sv" in r["compiled_sources"])!=expected or ("fpga/rtl/top_k_selector.sv" in r["compiled_sources"])==expected or r["defines"]!=(["-DFPGA_PARALLEL_TOPK"] if expected else []):
+            raise ValueError("incorrect selector source binding")
         if r["total_frames"]!=4608 or len(r["cases"])!=18 or hashlib.sha256(fn.read_bytes()).hexdigest()!=r["samples_sha256"]:
             raise ValueError("incomplete/mismatched latency data")
     if any(base[k]!=par[k] for k in ("source_sha256","simulator","cases")) or a.baseline_samples.read_bytes()!=a.parallel_samples.read_bytes():

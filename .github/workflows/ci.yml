@@ -47,7 +47,7 @@ jobs:
           ./generate_stream_vectors > stream_vectors_repeat.txt
           cmp stream_vectors.txt stream_vectors_repeat.txt
           python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
-          iverilog -g2012 -Wall -s streaming_ranker_tb -o streaming_ranker_tb fpga/rtl/binary_message_decoder.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
+          iverilog -g2012 -Wall -s streaming_ranker_tb -o streaming_ranker_tb fpga/rtl/binary_message_decoder.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
           vvp streaming_ranker_tb +vectors=stream_vectors.txt > streaming_ranker_sim.txt
           cat streaming_ranker_sim.txt
           grep 'PASS streaming' streaming_ranker_sim.txt
@@ -57,7 +57,7 @@ jobs:
           iverilog -g2012 -Wall -s wide_decoder_tb -o wide_decoder_tb fpga/rtl/wide_market_frame_decoder.sv fpga/testbench/wide_decoder_tb.sv
           vvp wide_decoder_tb > wide_decoder_sim.txt
           cat wide_decoder_sim.txt
-          iverilog -g2012 -Wall -s wide_streaming_ranker_tb -o wide_streaming_ranker_tb fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/testbench/wide_streaming_ranker_tb.sv
+          iverilog -g2012 -Wall -s wide_streaming_ranker_tb -o wide_streaming_ranker_tb fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/testbench/wide_streaming_ranker_tb.sv
           vvp wide_streaming_ranker_tb +vectors=stream_vectors.txt > wide_ranker_sim.txt
           cat wide_ranker_sim.txt
           grep 'PASS wide streaming' wide_ranker_sim.txt
@@ -127,7 +127,7 @@ jobs:
           g++ -std=c++20 -O2 -Wall -Wextra -Werror -Imarket_data fpga/tools/generate_stream_vectors.cpp -o generate_stream_vectors
           ./generate_stream_vectors > stream_vectors.txt
           python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
-          iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -o cdc_ranker_tb fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
+          iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -o cdc_ranker_tb fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
           : > cdc_ranker_sim.txt
           for half in 3 7; do
             vvp cdc_ranker_tb +vectors=stream_vectors.txt +rx_half=$half | tee -a cdc_ranker_sim.txt
@@ -206,7 +206,7 @@ jobs:
           g++ -std=c++20 -O2 -Wall -Wextra -Werror -Imarket_data fpga/tools/generate_stream_vectors.cpp -o generate_stream_vectors
           ./generate_stream_vectors > stream_vectors.txt
           python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
-          iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -Pcdc_streaming_ranker_tb.SPLIT_PRODUCTS=1 -o cdc_split_tb fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
+          iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -Pcdc_streaming_ranker_tb.SPLIT_PRODUCTS=1 -o cdc_split_tb fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
           : > cdc_split_sim.txt
           for half in 3 7; do
             vvp cdc_split_tb +vectors=stream_vectors.txt +rx_half=$half | tee -a cdc_split_sim.txt
@@ -261,18 +261,18 @@ jobs:
           g++ -std=c++20 -O2 -Wall -Wextra -Werror -Imarket_data fpga/tools/generate_stream_vectors.cpp -o generate_stream_vectors
           ./generate_stream_vectors > stream_vectors.txt
           python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
-          common="fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/rtl/opportunity_rank_core.sv"
-          iverilog -g2012 -Wall -s streaming_ranker_tb -Pstreaming_ranker_tb.PARALLEL_TOPK=1 -o serial_parallel_tb $common fpga/rtl/binary_message_decoder.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
+          common="fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_parallel.sv fpga/rtl/opportunity_rank_core.sv"
+          iverilog -g2012 -Wall -s streaming_ranker_tb -DFPGA_PARALLEL_TOPK -o serial_parallel_tb $common fpga/rtl/binary_message_decoder.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
           vvp serial_parallel_tb +vectors=stream_vectors.txt | tee serial_parallel_sim.txt
           grep 'PASS streaming' serial_parallel_sim.txt
           wide="$common fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/wide_streaming_opportunity_ranker.sv"
-          iverilog -g2012 -Wall -s wide_streaming_ranker_tb -Pwide_streaming_ranker_tb.PARALLEL_TOPK=1 -o wide_parallel_tb $wide fpga/testbench/wide_streaming_ranker_tb.sv
+          iverilog -g2012 -Wall -s wide_streaming_ranker_tb -DFPGA_PARALLEL_TOPK -o wide_parallel_tb $wide fpga/testbench/wide_streaming_ranker_tb.sv
           vvp wide_parallel_tb +vectors=stream_vectors.txt | tee wide_parallel_sim.txt
           grep 'PASS wide streaming' wide_parallel_sim.txt
           grep 'PASS malformed packet and mismatched last recovery' wide_parallel_sim.txt
           : > cdc_parallel_sim.txt
           for split in 0 1; do
-            iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -Pcdc_streaming_ranker_tb.PARALLEL_TOPK=1 -Pcdc_streaming_ranker_tb.SPLIT_PRODUCTS=$split -o cdc_parallel_tb $wide fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
+            iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -DFPGA_PARALLEL_TOPK -Pcdc_streaming_ranker_tb.SPLIT_PRODUCTS=$split -o cdc_parallel_tb $wide fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
             for half in 3 7; do
               echo "split=$split rx_half=$half" | tee -a cdc_parallel_sim.txt
               vvp cdc_parallel_tb +vectors=stream_vectors.txt +rx_half=$half | tee -a cdc_parallel_sim.txt

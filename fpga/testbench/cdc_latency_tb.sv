@@ -3,7 +3,6 @@
 // All accepted frames and ranking events are checked before printing samples.
 module cdc_latency_tb;
  parameter integer SPLIT_PRODUCTS=0;
- parameter integer PARALLEL_TOPK=0;
  parameter integer CDC_DEPTH=8;
  localparam integer N=256,W=32,K=4,RANK_PERIOD=50000;
  integer rx_period=25000,profile=0;
@@ -29,7 +28,7 @@ module cdc_latency_tb;
  logic [63:0] frame_count,candidate_count,ranked_count,saturated_count,accepted_word_count,
   input_stall_cycles,frame_stall_cycles,result_stall_cycles,orphan_words,recovered_packets;
  logic [2:0] fifo_level,fifo_high_water;
- cdc_streaming_opportunity_ranker #(.WIDTH(W),.K(K),.FIFO_DEPTH(4),.CDC_DEPTH(CDC_DEPTH),.SPLIT_PRODUCTS(SPLIT_PRODUCTS),.PARALLEL_TOPK(PARALLEL_TOPK)) dut(.*);
+ cdc_streaming_opportunity_ranker #(.WIDTH(W),.K(K),.FIFO_DEPTH(4),.CDC_DEPTH(CDC_DEPTH),.SPLIT_PRODUCTS(SPLIT_PRODUCTS)) dut(.*);
  time sop_at[1:N],end_at[1:N],join_at[1:N],rank_at[1:N];
  time batch_at,first_result_at,last_result_at;
  integer rx_words=0,rx_frames=0,joins=0,ranks=0,results=0,rx_stalls=0,rank_stalls=0,

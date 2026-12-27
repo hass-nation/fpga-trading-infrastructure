@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 module wide_streaming_opportunity_ranker #(
- parameter integer WIDTH=32,K=4,FIFO_DEPTH=4,OPTIMIZED_SCORE=1, SPLIT_PRODUCTS=0, PARALLEL_TOPK=0
+ parameter integer WIDTH=32,K=4,FIFO_DEPTH=4,OPTIMIZED_SCORE=1, SPLIT_PRODUCTS=0
 )(
  input logic clock,reset_n,
  input logic batch_valid,output logic batch_ready,input logic [63:0] batch_first_sequence,
@@ -35,7 +35,7 @@ module wide_streaming_opportunity_ranker #(
   .clock,.reset_n,.in_valid(decoded_valid),.in_ready(decoded_ready),
   .in_data({decoded_last,decoded_bad,decoded_data[287:256],decoded_data[63:0]}),
   .out_valid(frame_valid),.out_ready(frame_ready),.out_data(frame_payload),.level(fifo_level));
- opportunity_rank_core #(.WIDTH(WIDTH),.K(K),.OPTIMIZED_SCORE(OPTIMIZED_SCORE),.SPLIT_PRODUCTS(SPLIT_PRODUCTS),.PARALLEL_TOPK(PARALLEL_TOPK)) core(
+ opportunity_rank_core #(.WIDTH(WIDTH),.K(K),.OPTIMIZED_SCORE(OPTIMIZED_SCORE),.SPLIT_PRODUCTS(SPLIT_PRODUCTS)) core(
   .clock,.reset_n,.batch_valid,.batch_ready,.batch_first_sequence,.collecting,
   .frame_valid,.frame_ready,.frame_sequence(frame_payload[63:0]),.frame_instrument(frame_payload[95:64]),
   .frame_malformed(frame_payload[96]),.frame_last(frame_payload[97]),

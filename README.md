@@ -64,7 +64,7 @@ The six-stage scorer has an optimized inventory-risk path using stage-0 absolute
 
 The opt-in twelve-stage DSP partial-product scorer separates products and clamps; see `docs/score_split_products.md` for its latency/area trade-offs.
 
-The opt-in parallel top-K selector performs local slot insertion without a global index while preserving the exact ordering, batch behavior and one-input-per-cycle contract. See `docs/topk_parallel.md` for oracle verification, formal checks and ECP5 experiments.
+The build-selectable parallel top-K selector performs local slot insertion without a global index while preserving the exact ordering, batch behavior and one-input-per-cycle contract. See `docs/topk_parallel.md` for oracle verification, formal checks and ECP5 experiments.
 
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 

@@ -29,6 +29,11 @@ def load_report(root,variant,seed):
     r=json.loads((directory/"cdc_timing.json").read_text());raw=json.loads((directory/"cdc_pnr_raw.json").read_text())
     if r["schema"]!="ecp5-cdc-timing-v1" or r["variant"]!=variant or r["seed"]!=seed or r["optimized_score"]!=int(variant!="reference") or r.get("split_products",0)!=int(variant in ("split","parallel")) or r.get("parallel_topk",0)!=int(variant in ("parallel","parallel-six")):
         raise ValueError("mismatched implementation artifact")
+    if "compiled_sources" in r:
+        expected_parallel=variant in ("parallel","parallel-six")
+        used=r["compiled_sources"]
+        if len(used)!=len(set(used)) or ("fpga/rtl/top_k_parallel.sv" in used)!=expected_parallel or ("fpga/rtl/top_k_selector.sv" in used)==expected_parallel or r["defines"]!=(["FPGA_PARALLEL_TOPK"] if expected_parallel else []):
+            raise ValueError("mismatched selector build configuration")
     for name,expected in (("clock",20),("rx_clock",40)):
         c=r["clocks"][name];actual=raw["fmax"][c["routed_net"]]
         if c["constraint_mhz"]!=expected or abs(actual["constraint"]-expected)>0.01 or c["achieved_mhz"]!=actual["achieved"] or not c["timing_met"] or c["achieved_mhz"]<expected:

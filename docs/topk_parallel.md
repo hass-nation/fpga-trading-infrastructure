@@ -1,8 +1,16 @@
 # Parallel top-K insertion (milestone 16)
 
-The original indexed selector remains available and the serial, wide and CDC
-rankers select the opt-in alternative with `PARALLEL_TOPK=1`. This parameter
-is independent of the six-/twelve-stage scorer selection. The alternative
+The original indexed selector remains the default. To select the opt-in
+alternative in a serial, wide or CDC ranker build, **replace**
+`fpga/rtl/top_k_selector.sv` in the source list with
+`fpga/rtl/top_k_parallel.sv` and set the compile-time define
+`FPGA_PARALLEL_TOPK` (`-DFPGA_PARALLEL_TOPK` for Icarus/Yosys). Do not compile
+both implementations with this define: the alternative exposes the original
+module name/ABI in that build. For direct comparison without the define, it
+has the distinct name `top_k_parallel`. This build choice is independent of
+the six-/twelve-stage scorer parameter. It keeps the legacy core and
+all transport wrappers source-identical, avoiding unrelated placement
+regressions in previous scoring benchmarks. The alternative
 does not add pipeline latency or accept bubbles: it accepts one candidate every
 clock, including back-to-back updates to the same rank.
 
@@ -63,7 +71,9 @@ with both scorer choices; every route must meet its original rank/RX clocks
 and Gray-route audit. Standalone speed does not guarantee whole-ranker speed:
 integrated comparisons report timing and resources, including unchanged or
 worse Fmax if a different critical path dominates. Prior score comparison
-gates are retained. All figures are routed estimates with unconstrained I/O,
+gates are retained with source-identical legacy elaborations. All route and
+latency reports identify both experiment sources and the actual selected
+compile source list/define. All figures are routed estimates with unconstrained I/O,
 not physical device performance or CDC sign-off.
 
 CI artifacts retain oracle coverage, SAT report, differential logs, both

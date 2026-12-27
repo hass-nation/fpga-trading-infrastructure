@@ -23,7 +23,16 @@ endmodule
 // Exact lexicographic top-K with a single transaction per clock. Occupied
 // slots form a sorted prefix. Per-slot decisions avoid a global insert index.
 // Supports K>=1, WIDTH>=2, ID_WIDTH>=1, CHUNK>=1.
-module top_k_parallel #(
+// The standalone name is useful for direct A/B tests. For an integrated
+// ranker build, replace the legacy source with this file and define
+// FPGA_PARALLEL_TOPK: the identical public module ABI is then selected
+// without perturbing the default elaboration or duplicating the rank core.
+`ifdef FPGA_PARALLEL_TOPK
+`define FPGA_TOPK_MODULE top_k_selector
+`else
+`define FPGA_TOPK_MODULE top_k_parallel
+`endif
+module `FPGA_TOPK_MODULE #(
  parameter integer WIDTH=32, ID_WIDTH=16, K=8, CHUNK=16,
  parameter integer INDEX_WIDTH=K<=1?1:$clog2(K)
 )(
@@ -95,3 +104,5 @@ module top_k_parallel #(
   result_buy_venue=~buy_key;result_sell_venue=~sell_key;result_instrument=~instrument_key;
  end
 endmodule
+
+`undef FPGA_TOPK_MODULE
