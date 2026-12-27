@@ -17,10 +17,12 @@ module async_stream_fifo #(
   initial $fatal(1,"async FIFO depth must be a power of two >= 2");
  end
  logic [WIDTH-1:0] storage [0:DEPTH-1];
- logic [P-1:0] wbin,wgray,rbin,rgray;
+ logic [P-1:0] wbin,rbin;
+ // Preserve named registered Gray nets for exact mapped/SDF path auditing.
+ (* keep = "true" *) logic [P-1:0] wgray,rgray;
  logic [P-1:0] wnext,rnext,wgray_next,rgray_next;
- (* ASYNC_REG = "TRUE" *) logic [P-1:0] rgray_w1,rgray_w2;
- (* ASYNC_REG = "TRUE" *) logic [P-1:0] wgray_r1,wgray_r2;
+ (* ASYNC_REG = "TRUE", keep = "true" *) logic [P-1:0] rgray_w1,rgray_w2;
+ (* ASYNC_REG = "TRUE", keep = "true" *) logic [P-1:0] wgray_r1,wgray_r2;
  logic full,empty,push,pop;
  assign in_ready=wr_reset_n&&!full;
  assign out_valid=rd_reset_n&&!empty;

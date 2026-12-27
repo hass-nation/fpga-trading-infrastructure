@@ -58,6 +58,8 @@ A 128-case full-factorial network experiment measures delivered-quote tails, dro
 
 The wide 64-bit ranker now has an opt-in dual-clock receive interface with a Gray-pointer FIFO, synchronized reset release and start-of-packet recovery. See `docs/cdc_streaming_ranker.md` for the transport contract, verification and physical CDC limitations.
 
+Dual-clock performance and ECP5 timing are characterized with handshake-level timestamp samples across FIFO depths and clock ratios and two independently constrained placement seeds; see `docs/cdc_timing_and_latency.md`. The estimates do not establish physical CDC sign-off.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones

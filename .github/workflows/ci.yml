@@ -146,6 +146,40 @@ jobs:
             cdc_ranker_sim.txt
             cdc_ranker_synthesis.json
           if-no-files-found: error
+  cdc-performance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: python3 fpga/tools/test_cdc_measurement.py
+      - run: python3 fpga/tools/benchmark_cdc_latency.py --output cdc_latency.json --samples cdc_latency_samples.csv
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdc-latency-results
+          path: |
+            cdc_latency.json
+            cdc_latency_samples.csv
+          if-no-files-found: error
+  cdc-route:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y yosys nextpnr-ecp5
+      - run: python3 fpga/tools/ecp5_cdc_place_route.py --seed ${{ matrix.seed }} --output cdc_timing.json --raw-report cdc_pnr_raw.json
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: cdc-route-seed-${{ matrix.seed }}
+          path: |
+            cdc_timing.json
+            cdc_pnr_raw.json
+          if-no-files-found: warn
   benchmark:
     runs-on: ubuntu-latest
     steps:

@@ -98,3 +98,6 @@ CI's dedicated `cdc` job runs:
 Run the `cdc` steps from `.github/workflows/ci.yml` to reproduce. The CI artifact
 `cdc-ranker-results` contains the raw simulator logs, model report and mapped
 resource estimates. The original single-clock tests and route remain intact.
+
+For the follow-on latency matrix, two-clock ECP5 placement and routed Gray-bus audit,
+see [timing and latency characterization](cdc_timing_and_latency.md).
