@@ -88,14 +88,18 @@ def main():
     parser.add_argument("--output",required=True,type=Path)
     parser.add_argument("--samples",required=True,type=Path)
     parser.add_argument("--split-products",action="store_true")
+    parser.add_argument("--parallel-topk",action="store_true")
     args=parser.parse_args()
+    all_sources=[*SOURCES,"fpga/rtl/top_k_parallel.sv",TB]
+    sources=["fpga/rtl/top_k_parallel.sv" if p=="fpga/rtl/top_k_selector.sv" else p for p in SOURCES] if args.parallel_topk else SOURCES
+    defines=["-DFPGA_PARALLEL_TOPK"] if args.parallel_topk else []
     cases=[]
     with tempfile.TemporaryDirectory(prefix="cdc-bench-") as tmp, args.samples.open("w",newline="",encoding="utf-8") as f:
         writer=csv.writer(f,lineterminator="\n")
         writer.writerow(["cdc_depth","rx_period_ps","rank_period_ps","profile","sequence","sop_ps","last_rx_ps","join_ps","rank_ps"])
         for depth in DEPTHS:
             executable=Path(tmp)/"cdc_latency_tb"
-            subprocess.run(["iverilog","-g2012","-Wall","-s","cdc_latency_tb",f"-Pcdc_latency_tb.CDC_DEPTH={depth}",f"-Pcdc_latency_tb.SPLIT_PRODUCTS={int(args.split_products)}","-o",str(executable),*SOURCES,TB],cwd=ROOT,check=True)
+            subprocess.run(["iverilog","-g2012","-Wall","-s","cdc_latency_tb",f"-Pcdc_latency_tb.CDC_DEPTH={depth}",f"-Pcdc_latency_tb.SPLIT_PRODUCTS={int(args.split_products)}",*defines,"-o",str(executable),*sources,TB],cwd=ROOT,check=True)
             for period in RX_PERIODS:
                 for profile in PROFILES:
                     completed=subprocess.run(["vvp",str(executable),f"+rx_period={period}",f"+profile={profile}"],cwd=ROOT,text=True,capture_output=True,timeout=60)
@@ -109,9 +113,9 @@ def main():
     if len(cases)!=18:
         raise RuntimeError("incomplete matrix")
     report={"schema":"cdc-latency-matrix-v1","measurement":"digital RTL simulation, picosecond timestamps",
-            "split_products":args.split_products,"total_frames":sum(case["frames"] for case in cases),"cases":cases,
+            "split_products":args.split_products,"parallel_topk":args.parallel_topk,"total_frames":sum(case["frames"] for case in cases),"cases":cases,
             "simulator":subprocess.check_output(["iverilog","-V"],text=True,stderr=subprocess.DEVNULL).splitlines()[0],
-            "source_sha256":{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in [*SOURCES,TB]},
+            "source_sha256":{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in all_sources},"compiled_sources":[*sources,TB],"defines":defines,
             "samples_sha256":hashlib.sha256(args.samples.read_bytes()).hexdigest(),
             "limits":["Ideal digital stimulus clocks, not measured device frequency or throughput.",
                       "Per-frame rank acceptance is internal, not an order transmission or batch result.",
