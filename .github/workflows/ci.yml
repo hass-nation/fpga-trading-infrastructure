@@ -161,24 +161,65 @@ jobs:
             cdc_latency.json
             cdc_latency_samples.csv
           if-no-files-found: error
+  score-optimization:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+      - run: |
+          set -euo pipefail
+          python3 fpga/tools/generate_score_optimization_vectors.py --output-dir score_optimization_vectors --report score_oracle.json
+          : > score_optimization_sim.txt
+          for width in 8 16 32 64; do
+            iverilog -g2012 -Wall -s score_optimization_tb -Pscore_optimization_tb.W=$width -o score_optimization_tb fpga/rtl/pipelined_saturating_score.sv fpga/testbench/score_optimization_tb.sv
+            vvp score_optimization_tb +vectors=score_optimization_vectors/score_w$width.txt | tee -a score_optimization_sim.txt
+          done
+          test "$(grep -c 'PASS optimized score' score_optimization_sim.txt)" -eq 4
+      - run: python3 fpga/tools/prove_score_optimization.py --output score_equivalence.json
+        timeout-minutes: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: score-optimization-results
+          path: |
+            score_oracle.json
+            score_optimization_sim.txt
+            score_equivalence.json
+          if-no-files-found: error
   cdc-route:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         seed: [1, 2]
+        variant: [reference, optimized]
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y yosys nextpnr-ecp5
-      - run: python3 fpga/tools/ecp5_cdc_place_route.py --seed ${{ matrix.seed }} --output cdc_timing.json --raw-report cdc_pnr_raw.json
+      - run: python3 fpga/tools/ecp5_cdc_place_route.py --seed ${{ matrix.seed }} --variant ${{ matrix.variant }} --output cdc_timing.json --raw-report cdc_pnr_raw.json
         timeout-minutes: 20
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
-          name: cdc-route-seed-${{ matrix.seed }}
+          name: cdc-route-${{ matrix.variant }}-seed-${{ matrix.seed }}
           path: |
             cdc_timing.json
             cdc_pnr_raw.json
+          if-no-files-found: warn
+  score-route-comparison:
+    needs: cdc-route
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cdc-route-*-seed-*
+          path: route-artifacts
+      - run: python3 fpga/tools/compare_score_routes.py --artifacts route-artifacts --output score_route_comparison.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: score-route-comparison
+          path: score_route_comparison.json
           if-no-files-found: warn
   benchmark:
     runs-on: ubuntu-latest

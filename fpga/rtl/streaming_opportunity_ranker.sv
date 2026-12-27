@@ -3,7 +3,7 @@
 // frames with no eligible opportunity. Descriptor fields must be held while
 // valid && !ready. A bad join/sequence invalidates the whole batch.
 module streaming_opportunity_ranker #(
- parameter integer WIDTH=32, parameter integer K=4
+ parameter integer WIDTH=32, parameter integer K=4, parameter integer OPTIMIZED_SCORE=1
 )(
  input logic clock,reset_n,
  input logic batch_valid,output logic batch_ready,input logic [63:0] batch_first_sequence,
@@ -34,7 +34,7 @@ module streaming_opportunity_ranker #(
   .accepted_byte_count(),.emitted_message_count(),.malformed_message_count());
  // The serial transport has no independent last marker. Its descriptor
  // remains authoritative for batch completion, preserving the old interface.
- opportunity_rank_core #(.WIDTH(WIDTH),.K(K)) core(
+ opportunity_rank_core #(.WIDTH(WIDTH),.K(K),.OPTIMIZED_SCORE(OPTIMIZED_SCORE)) core(
   .clock,.reset_n,.batch_valid,.batch_ready,.batch_first_sequence,
   .frame_valid(decoder_valid),.frame_ready(decoder_take),.frame_sequence(seq),
   .frame_instrument(instrument),.frame_malformed(decoder_malformed),.frame_last(descriptor_last),.collecting,
