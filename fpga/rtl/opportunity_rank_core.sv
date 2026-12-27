@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Shared frame/descriptor join and scoring engine. frame_last is authoritative.
 module opportunity_rank_core #(
- parameter integer WIDTH=32, parameter integer K=4
+ parameter integer WIDTH=32, parameter integer K=4, parameter integer OPTIMIZED_SCORE=1
 )(
  input logic clock,reset_n,
  input logic batch_valid,output logic batch_ready,input logic [63:0] batch_first_sequence,
@@ -53,7 +53,7 @@ module opportunity_rank_core #(
  assign rank_fire=score_out_valid&&score_out_ready;
  // Pack source sequence after instrument ID. Top-K's final ascending ID tie
  // break thus retains the earlier sequence for otherwise identical candidates.
- pipelined_saturating_score #(.WIDTH(WIDTH),.ID_WIDTH(IW)) scorer(
+ pipelined_saturating_score #(.WIDTH(WIDTH),.ID_WIDTH(IW),.OPTIMIZED(OPTIMIZED_SCORE)) scorer(
   .clock,.reset_n,.input_valid(score_valid),.input_ready(score_ready),
   .gross_profit,.fees,.quantity,.position,.quote_age,.execution_latency,
   .gross_weight,.fee_weight,.liquidity_weight,.inventory_weight,.age_weight,.latency_weight,

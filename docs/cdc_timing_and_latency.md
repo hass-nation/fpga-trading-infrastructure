@@ -89,3 +89,7 @@ and sample SHA-256) and `cdc-route-seed-1` / `cdc-route-seed-2` (summary and raw
 nextpnr JSON). The scripts deliberately do not fabricate a checked baseline
 when an implementation has not been executed. Read the artifact for actual
 results; job success is required for the nominal target and route-only audit.
+
+The later [scorer optimization](score_pipeline_optimization.md) runs a matched
+reference/optimized sweep. The route jobs now publish mode-qualified artifact
+names; the original Milestone 13 run remains historical timing evidence.
