@@ -339,13 +339,102 @@ jobs:
           name: topk-route-comparison
           path: topk_route_comparison.json
           if-no-files-found: warn
+  registered-ready-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+      - run: python3 fpga/tools/generate_registered_rank_core.py --check
+      - run: |
+          set -euo pipefail
+          python3 fpga/tools/generate_registered_ready_vectors.py --output-dir ready_vectors --report ready_oracle.json
+          : > ready_fifo_sim.txt
+          for width in 1 8 32 385; do
+            iverilog -g2012 -Wall -s registered_ready_fifo_tb -Pregistered_ready_fifo_tb.W=$width -o registered_ready_fifo_tb fpga/rtl/registered_ready_fifo.sv fpga/testbench/registered_ready_fifo_tb.sv
+            vvp registered_ready_fifo_tb +vectors=ready_vectors/registered_ready_w$width.txt | tee -a ready_fifo_sim.txt
+          done
+          test "$(grep -c 'PASS registered-ready FIFO' ready_fifo_sim.txt)" -eq 4
+      - run: python3 fpga/tools/prove_registered_ready_fifo.py --output ready_fifo_proof.json
+        timeout-minutes: 8
+      - run: python3 fpga/tools/audit_rank_ready_cones.py --output rank_ready_cones.json
+        timeout-minutes: 5
+      - run: |
+          set -euo pipefail
+          : > registered_rank_core_sim.txt
+          for split in 0 1; do
+            iverilog -g2012 -Wall -DFPGA_PARALLEL_TOPK -s registered_rank_core_tb -Pregistered_rank_core_tb.SPLIT_PRODUCTS=$split -o registered_rank_core_tb fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_parallel.sv fpga/rtl/registered_ready_fifo.sv fpga/rtl/registered_rank_core.sv fpga/testbench/registered_rank_core_tb.sv
+            vvp registered_rank_core_tb | tee -a registered_rank_core_sim.txt
+          done
+          test "$(grep -c 'PASS registered core' registered_rank_core_sim.txt)" -eq 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: registered-ready-verification
+          path: |
+            ready_oracle.json
+            ready_fifo_sim.txt
+            ready_fifo_proof.json
+            rank_ready_cones.json
+            registered_rank_core_sim.txt
+          if-no-files-found: error
+  registered-ready-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: |
+          set -euo pipefail
+          g++ -std=c++20 -O2 -Wall -Wextra -Werror -Imarket_data fpga/tools/generate_stream_vectors.cpp -o generate_stream_vectors
+          ./generate_stream_vectors > stream_vectors.txt
+          python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
+          common="fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_parallel.sv fpga/rtl/registered_ready_fifo.sv fpga/rtl/registered_rank_core.sv"
+          iverilog -g2012 -Wall -DFPGA_PARALLEL_TOPK -s streaming_ranker_tb -o serial_registered_tb $common fpga/rtl/binary_message_decoder.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
+          vvp serial_registered_tb +vectors=stream_vectors.txt | tee serial_registered_sim.txt
+          grep 'PASS streaming' serial_registered_sim.txt
+          wide="$common fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/wide_streaming_opportunity_ranker.sv"
+          iverilog -g2012 -Wall -DFPGA_PARALLEL_TOPK -s wide_streaming_ranker_tb -o wide_registered_tb $wide fpga/testbench/wide_streaming_ranker_tb.sv
+          vvp wide_registered_tb +vectors=stream_vectors.txt | tee wide_registered_sim.txt
+          grep 'PASS wide streaming' wide_registered_sim.txt
+          grep 'PASS malformed packet and mismatched last recovery' wide_registered_sim.txt
+          : > cdc_registered_sim.txt
+          for split in 0 1; do
+            iverilog -g2012 -Wall -DFPGA_PARALLEL_TOPK -s cdc_streaming_ranker_tb -Pcdc_streaming_ranker_tb.SPLIT_PRODUCTS=$split -o cdc_registered_tb $wide fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
+            for half in 3 7; do
+              echo "split=$split rx_half=$half" | tee -a cdc_registered_sim.txt
+              vvp cdc_registered_tb +vectors=stream_vectors.txt +rx_half=$half | tee -a cdc_registered_sim.txt
+            done
+          done
+          test "$(grep -c 'PASS CDC differential' cdc_registered_sim.txt)" -eq 4
+          test "$(grep -c 'PASS CDC SOP recovery' cdc_registered_sim.txt)" -eq 4
+      - run: |
+          set -euo pipefail
+          for arch in six split; do
+            optional=()
+            if [ "$arch" = split ]; then optional+=(--split-products); fi
+            python3 fpga/tools/benchmark_cdc_latency.py "${optional[@]}" --parallel-topk --output baseline_$arch.json --samples baseline_$arch.csv
+            python3 fpga/tools/benchmark_cdc_latency.py "${optional[@]}" --parallel-topk --registered-ready --output buffered_$arch.json --samples buffered_$arch.csv
+            python3 fpga/tools/compare_registered_latency.py --baseline baseline_$arch.json --baseline-samples baseline_$arch.csv --buffered buffered_$arch.json --buffered-samples buffered_$arch.csv --output registered_latency_$arch.json
+          done
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: registered-ready-integration
+          path: |
+            serial_registered_sim.txt
+            wide_registered_sim.txt
+            cdc_registered_sim.txt
+            baseline_*.json
+            baseline_*.csv
+            buffered_*.json
+            buffered_*.csv
+            registered_latency_*.json
+          if-no-files-found: error
   cdc-route:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         seed: [1, 2]
-        variant: [reference, optimized, split, parallel-six, parallel]
+        variant: [reference, optimized, split, parallel-six, parallel, registered-six, registered-split]
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y yosys nextpnr-ecp5
@@ -372,6 +461,8 @@ jobs:
       - run: python3 fpga/tools/compare_score_routes.py --artifacts route-artifacts --output split_route_comparison.json --split-products
       - run: python3 fpga/tools/compare_score_routes.py --artifacts route-artifacts --output topk_split_route_comparison.json --parallel-topk
       - run: python3 fpga/tools/compare_score_routes.py --artifacts route-artifacts --output topk_six_route_comparison.json --parallel-six
+      - run: python3 fpga/tools/compare_score_routes.py --artifacts route-artifacts --output registered_six_route_comparison.json --registered-six
+      - run: python3 fpga/tools/compare_score_routes.py --artifacts route-artifacts --output registered_split_route_comparison.json --registered-split
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
@@ -381,6 +472,8 @@ jobs:
             split_route_comparison.json
             topk_split_route_comparison.json
             topk_six_route_comparison.json
+            registered_six_route_comparison.json
+            registered_split_route_comparison.json
           if-no-files-found: warn
   benchmark:
     runs-on: ubuntu-latest
