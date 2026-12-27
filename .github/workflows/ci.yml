@@ -47,7 +47,7 @@ jobs:
           ./generate_stream_vectors > stream_vectors_repeat.txt
           cmp stream_vectors.txt stream_vectors_repeat.txt
           python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
-          iverilog -g2012 -Wall -s streaming_ranker_tb -o streaming_ranker_tb fpga/rtl/binary_message_decoder.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
+          iverilog -g2012 -Wall -s streaming_ranker_tb -o streaming_ranker_tb fpga/rtl/binary_message_decoder.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
           vvp streaming_ranker_tb +vectors=stream_vectors.txt > streaming_ranker_sim.txt
           cat streaming_ranker_sim.txt
           grep 'PASS streaming' streaming_ranker_sim.txt
@@ -57,7 +57,7 @@ jobs:
           iverilog -g2012 -Wall -s wide_decoder_tb -o wide_decoder_tb fpga/rtl/wide_market_frame_decoder.sv fpga/testbench/wide_decoder_tb.sv
           vvp wide_decoder_tb > wide_decoder_sim.txt
           cat wide_decoder_sim.txt
-          iverilog -g2012 -Wall -s wide_streaming_ranker_tb -o wide_streaming_ranker_tb fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/testbench/wide_streaming_ranker_tb.sv
+          iverilog -g2012 -Wall -s wide_streaming_ranker_tb -o wide_streaming_ranker_tb fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/testbench/wide_streaming_ranker_tb.sv
           vvp wide_streaming_ranker_tb +vectors=stream_vectors.txt > wide_ranker_sim.txt
           cat wide_ranker_sim.txt
           grep 'PASS wide streaming' wide_ranker_sim.txt
@@ -127,7 +127,7 @@ jobs:
           g++ -std=c++20 -O2 -Wall -Wextra -Werror -Imarket_data fpga/tools/generate_stream_vectors.cpp -o generate_stream_vectors
           ./generate_stream_vectors > stream_vectors.txt
           python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
-          iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -o cdc_ranker_tb fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
+          iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -o cdc_ranker_tb fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
           : > cdc_ranker_sim.txt
           for half in 3 7; do
             vvp cdc_ranker_tb +vectors=stream_vectors.txt +rx_half=$half | tee -a cdc_ranker_sim.txt
@@ -206,7 +206,7 @@ jobs:
           g++ -std=c++20 -O2 -Wall -Wextra -Werror -Imarket_data fpga/tools/generate_stream_vectors.cpp -o generate_stream_vectors
           ./generate_stream_vectors > stream_vectors.txt
           python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
-          iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -Pcdc_streaming_ranker_tb.SPLIT_PRODUCTS=1 -o cdc_split_tb fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
+          iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -Pcdc_streaming_ranker_tb.SPLIT_PRODUCTS=1 -o cdc_split_tb fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/rtl/opportunity_rank_core.sv fpga/rtl/wide_streaming_opportunity_ranker.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
           : > cdc_split_sim.txt
           for half in 3 7; do
             vvp cdc_split_tb +vectors=stream_vectors.txt +rx_half=$half | tee -a cdc_split_sim.txt
@@ -226,13 +226,126 @@ jobs:
             split_latency.json
             split_latency_samples.csv
           if-no-files-found: error
+  parallel-topk-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+      - run: |
+          set -euo pipefail
+          python3 fpga/tools/generate_topk_parallel_vectors.py --output-dir topk_vectors --report topk_oracle.json
+          : > topk_parallel_sim.txt
+          for config in '8 8 2 3' '16 16 3 16' '32 96 4 16' '32 32 8 16' '64 96 16 16' '9 17 1 5'; do
+            read -r w i k c <<< "$config"
+            iverilog -g2012 -Wall -s top_k_parallel_tb -Ptop_k_parallel_tb.W=$w -Ptop_k_parallel_tb.I=$i -Ptop_k_parallel_tb.K=$k -Ptop_k_parallel_tb.CHUNK=$c -o topk_parallel_tb fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/testbench/top_k_parallel_tb.sv
+            vvp topk_parallel_tb +vectors=topk_vectors/topk_w${w}_i${i}_k${k}.txt | tee -a topk_parallel_sim.txt
+          done
+          test "$(grep -c 'PASS parallel topK' topk_parallel_sim.txt)" -eq 6
+      - run: python3 fpga/tools/prove_topk_parallel.py --output topk_formal.json
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parallel-topk-verification
+          path: |
+            topk_oracle.json
+            topk_parallel_sim.txt
+            topk_formal.json
+          if-no-files-found: error
+  parallel-topk-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: |
+          set -euo pipefail
+          g++ -std=c++20 -O2 -Wall -Wextra -Werror -Imarket_data fpga/tools/generate_stream_vectors.cpp -o generate_stream_vectors
+          ./generate_stream_vectors > stream_vectors.txt
+          python3 fpga/tools/validate_stream_vectors.py stream_vectors.txt
+          common="fpga/rtl/pipelined_saturating_score.sv fpga/rtl/top_k_selector.sv fpga/rtl/top_k_parallel.sv fpga/rtl/opportunity_rank_core.sv"
+          iverilog -g2012 -Wall -s streaming_ranker_tb -Pstreaming_ranker_tb.PARALLEL_TOPK=1 -o serial_parallel_tb $common fpga/rtl/binary_message_decoder.sv fpga/rtl/streaming_opportunity_ranker.sv fpga/testbench/streaming_ranker_tb.sv
+          vvp serial_parallel_tb +vectors=stream_vectors.txt | tee serial_parallel_sim.txt
+          grep 'PASS streaming' serial_parallel_sim.txt
+          wide="$common fpga/rtl/wide_market_frame_decoder.sv fpga/rtl/stream_fifo.sv fpga/rtl/wide_streaming_opportunity_ranker.sv"
+          iverilog -g2012 -Wall -s wide_streaming_ranker_tb -Pwide_streaming_ranker_tb.PARALLEL_TOPK=1 -o wide_parallel_tb $wide fpga/testbench/wide_streaming_ranker_tb.sv
+          vvp wide_parallel_tb +vectors=stream_vectors.txt | tee wide_parallel_sim.txt
+          grep 'PASS wide streaming' wide_parallel_sim.txt
+          grep 'PASS malformed packet and mismatched last recovery' wide_parallel_sim.txt
+          : > cdc_parallel_sim.txt
+          for split in 0 1; do
+            iverilog -g2012 -Wall -s cdc_streaming_ranker_tb -Pcdc_streaming_ranker_tb.PARALLEL_TOPK=1 -Pcdc_streaming_ranker_tb.SPLIT_PRODUCTS=$split -o cdc_parallel_tb $wide fpga/rtl/cdc_reset_sync.sv fpga/rtl/async_stream_fifo.sv fpga/rtl/packet_resynchronizer.sv fpga/rtl/cdc_streaming_opportunity_ranker.sv fpga/testbench/cdc_streaming_ranker_tb.sv
+            for half in 3 7; do
+              echo "split=$split rx_half=$half" | tee -a cdc_parallel_sim.txt
+              vvp cdc_parallel_tb +vectors=stream_vectors.txt +rx_half=$half | tee -a cdc_parallel_sim.txt
+            done
+          done
+          test "$(grep -c 'PASS CDC differential' cdc_parallel_sim.txt)" -eq 4
+          test "$(grep -c 'PASS CDC SOP recovery' cdc_parallel_sim.txt)" -eq 4
+      - run: |
+          set -euo pipefail
+          for arch in six split; do
+            optional=()
+            if [ "$arch" = split ]; then optional+=(--split-products); fi
+            python3 fpga/tools/benchmark_cdc_latency.py "${optional[@]}" --output baseline_$arch.json --samples baseline_$arch.csv
+            python3 fpga/tools/benchmark_cdc_latency.py "${optional[@]}" --parallel-topk --output parallel_$arch.json --samples parallel_$arch.csv
+            python3 fpga/tools/compare_topk_latency.py --baseline baseline_$arch.json --baseline-samples baseline_$arch.csv --parallel parallel_$arch.json --parallel-samples parallel_$arch.csv --output topk_latency_$arch.json
+          done
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parallel-topk-integration
+          path: |
+            serial_parallel_sim.txt
+            wide_parallel_sim.txt
+            cdc_parallel_sim.txt
+            baseline_*.json
+            baseline_*.csv
+            parallel_*.json
+            parallel_*.csv
+            topk_latency_*.json
+          if-no-files-found: error
+  topk-route:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2]
+        variant: [reference, parallel]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y yosys nextpnr-ecp5
+      - run: python3 fpga/tools/ecp5_topk_place_route.py --seed ${{ matrix.seed }} --variant ${{ matrix.variant }} --output topk_timing.json --raw-report topk_raw.json
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: topk-route-${{ matrix.variant }}-seed-${{ matrix.seed }}
+          path: |
+            topk_timing.json
+            topk_raw.json
+          if-no-files-found: warn
+  topk-route-comparison:
+    needs: topk-route
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: topk-route-*-seed-*
+          path: topk-artifacts
+      - run: python3 fpga/tools/compare_topk_routes.py --artifacts topk-artifacts --output topk_route_comparison.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: topk-route-comparison
+          path: topk_route_comparison.json
+          if-no-files-found: warn
   cdc-route:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         seed: [1, 2]
-        variant: [reference, optimized, split]
+        variant: [reference, optimized, split, parallel-six, parallel]
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y yosys nextpnr-ecp5
@@ -257,6 +370,8 @@ jobs:
           path: route-artifacts
       - run: python3 fpga/tools/compare_score_routes.py --artifacts route-artifacts --output score_route_comparison.json
       - run: python3 fpga/tools/compare_score_routes.py --artifacts route-artifacts --output split_route_comparison.json --split-products
+      - run: python3 fpga/tools/compare_score_routes.py --artifacts route-artifacts --output topk_split_route_comparison.json --parallel-topk
+      - run: python3 fpga/tools/compare_score_routes.py --artifacts route-artifacts --output topk_six_route_comparison.json --parallel-six
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
@@ -264,6 +379,8 @@ jobs:
           path: |
             score_route_comparison.json
             split_route_comparison.json
+            topk_split_route_comparison.json
+            topk_six_route_comparison.json
           if-no-files-found: warn
   benchmark:
     runs-on: ubuntu-latest

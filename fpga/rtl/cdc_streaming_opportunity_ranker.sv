@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 module cdc_streaming_opportunity_ranker #(
- parameter integer WIDTH=32,K=4,FIFO_DEPTH=4,CDC_DEPTH=8,OPTIMIZED_SCORE=1, SPLIT_PRODUCTS=0
+ parameter integer WIDTH=32,K=4,FIFO_DEPTH=4,CDC_DEPTH=8,OPTIMIZED_SCORE=1, SPLIT_PRODUCTS=0, PARALLEL_TOPK=0
 )(
  input logic clock,rx_clock,reset_n,
  input logic batch_valid,output logic batch_ready,input logic [63:0] batch_first_sequence,
@@ -41,6 +41,6 @@ module cdc_streaming_opportunity_ranker #(
   .in_batch_last(cross_payload[73]),.in_sop(cross_payload[74]),
   .out_valid(word_valid),.out_ready(word_ready),.out_data(word_data),.out_keep(word_keep),
   .out_last(word_last),.out_batch_last(word_batch_last),.orphan_words,.recovered_packets);
- wide_streaming_opportunity_ranker #(.WIDTH(WIDTH),.K(K),.FIFO_DEPTH(FIFO_DEPTH),.OPTIMIZED_SCORE(OPTIMIZED_SCORE),.SPLIT_PRODUCTS(SPLIT_PRODUCTS)) ranker(
+ wide_streaming_opportunity_ranker #(.WIDTH(WIDTH),.K(K),.FIFO_DEPTH(FIFO_DEPTH),.OPTIMIZED_SCORE(OPTIMIZED_SCORE),.SPLIT_PRODUCTS(SPLIT_PRODUCTS),.PARALLEL_TOPK(PARALLEL_TOPK)) ranker(
   .reset_n(rank_reset_n),.batch_ready(rank_batch_ready),.batch_valid(batch_valid&&rank_reset_n),.*);
 endmodule

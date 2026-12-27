@@ -1,5 +1,6 @@
 `timescale 1ns/1ps
 module streaming_ranker_tb;
+ parameter integer PARALLEL_TOPK=0;
  localparam W=32,K=4;
  logic clock=0,reset_n=0;always #5 clock=~clock;
  logic batch_valid=0,batch_ready;logic[63:0]batch_first_sequence;
@@ -13,7 +14,7 @@ module streaming_ranker_tb;
  logic[63:0]result_sequence;logic[31:0]result_instrument,result_buy_venue,result_sell_venue;
  logic signed[W-1:0]result_score,result_net_profit,result_quantity;
  logic[63:0]frame_count,candidate_count,ranked_count,saturated_count,input_stall_cycles,result_stall_cycles;
- streaming_opportunity_ranker #(.WIDTH(W),.K(K)) dut(.*);
+ streaming_opportunity_ranker #(.WIDTH(W),.K(K),.PARALLEL_TOPK(PARALLEL_TOPK)) dut(.*);
  integer cycles=0,rank_stalls=0,descriptor_stalls=0;
  logic[31:0] random_state=32'hd091b32c;
  always @(negedge clock) begin

@@ -12,7 +12,7 @@ TOP = "ecp5_wide_ranker_target"
 SOURCES = [
     "fpga/rtl/wide_market_frame_decoder.sv", "fpga/rtl/stream_fifo.sv",
     "fpga/rtl/opportunity_rank_core.sv", "fpga/rtl/pipelined_saturating_score.sv",
-    "fpga/rtl/top_k_selector.sv", "fpga/rtl/wide_streaming_opportunity_ranker.sv",
+    "fpga/rtl/top_k_selector.sv", "fpga/rtl/top_k_parallel.sv", "fpga/rtl/wide_streaming_opportunity_ranker.sv",
     "fpga/target/ecp5_wide_ranker_target.sv",
 ]
 

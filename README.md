@@ -62,6 +62,10 @@ Dual-clock performance and ECP5 timing are characterized with handshake-level ti
 
 The six-stage scorer has an optimized inventory-risk path using stage-0 absolute-value retiming and sign-extension overflow detection. See `docs/score_pipeline_optimization.md` for exact arithmetic semantics, formal/differential verification and matched two-seed ECP5 timing comparison.
 
+The opt-in twelve-stage DSP partial-product scorer separates products and clamps; see `docs/score_split_products.md` for its latency/area trade-offs.
+
+The opt-in parallel top-K selector performs local slot insertion without a global index while preserving the exact ordering, batch behavior and one-input-per-cycle contract. See `docs/topk_parallel.md` for oracle verification, formal checks and ECP5 experiments.
+
 See `ROADMAP.md` for evidence-based status and `DEVELOPMENT_LOG.md` for reproduced build details and limitations.
 
 ## Next milestones

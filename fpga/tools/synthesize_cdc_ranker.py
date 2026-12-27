@@ -17,7 +17,7 @@ SOURCES = [
     "fpga/rtl/stream_fifo.sv",
     "fpga/rtl/wide_streaming_opportunity_ranker.sv",
     "fpga/rtl/pipelined_saturating_score.sv",
-    "fpga/rtl/top_k_selector.sv",
+    "fpga/rtl/top_k_selector.sv", "fpga/rtl/top_k_parallel.sv",
     "fpga/rtl/opportunity_rank_core.sv",
     "fpga/rtl/cdc_streaming_opportunity_ranker.sv",
 ]

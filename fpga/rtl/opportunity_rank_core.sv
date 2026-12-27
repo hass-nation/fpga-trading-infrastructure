@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Shared frame/descriptor join and scoring engine. frame_last is authoritative.
 module opportunity_rank_core #(
- parameter integer WIDTH=32, parameter integer K=4, parameter integer OPTIMIZED_SCORE=1, parameter integer SPLIT_PRODUCTS=0
+ parameter integer WIDTH=32, parameter integer K=4, parameter integer OPTIMIZED_SCORE=1, parameter integer SPLIT_PRODUCTS=0, parameter integer PARALLEL_TOPK=0
 )(
  input logic clock,reset_n,
  input logic batch_valid,output logic batch_ready,input logic [63:0] batch_first_sequence,
@@ -74,7 +74,23 @@ module opportunity_rank_core #(
   .output_instrument_id(scored_instrument),.output_buy_venue_id(scored_buy),.output_sell_venue_id(scored_sell),
   .saturated(score_sat),.cycle_count(),.accepted_count(),.emitted_count(),.stall_cycle_count(),.saturation_count());
  end
+ // Keep the original selector instance for the legacy elaboration, with
+ // constant selection of alternative results. An unobserved legacy instance
+ // in parallel mode is optimized away by synthesis.
+ logic legacy_ready,legacy_valid;
+ logic [$clog2(K+1)-1:0] legacy_count;
+ logic signed [WIDTH-1:0] legacy_score,legacy_net,legacy_qty;
+ logic [IW-1:0] legacy_instrument,legacy_buy,legacy_sell;
  top_k_selector #(.WIDTH(WIDTH),.ID_WIDTH(IW),.K(K)) selector(
+  .clock,.reset_n,.clear(batch_valid&&batch_ready),
+  .candidate_valid(!PARALLEL_TOPK&&score_out_valid&&rank_enable),.candidate_ready(legacy_ready),
+  .candidate_score(scored),.candidate_net_profit(scored_gross-scored_fees),.candidate_quantity(scored_qty),
+  .candidate_instrument(scored_instrument),.candidate_buy_venue(scored_buy),.candidate_sell_venue(scored_sell),
+  .result_count(legacy_count),.result_index(index),.result_valid(legacy_valid),.result_score(legacy_score),
+  .result_net_profit(legacy_net),.result_quantity(legacy_qty),.result_instrument(legacy_instrument),
+  .result_buy_venue(legacy_buy),.result_sell_venue(legacy_sell),.accepted_count(),.discarded_count());
+ if(PARALLEL_TOPK)begin : parallel_rank
+ top_k_parallel #(.WIDTH(WIDTH),.ID_WIDTH(IW),.K(K)) selector(
   .clock,.reset_n,.clear(batch_valid&&batch_ready),
   .candidate_valid(score_out_valid&&rank_enable),.candidate_ready(selector_ready),
   .candidate_score(scored),.candidate_net_profit(scored_gross-scored_fees),.candidate_quantity(scored_qty),
@@ -82,6 +98,17 @@ module opportunity_rank_core #(
   .result_count(count),.result_index(index),.result_valid(selector_valid),.result_score(ranked_score),
   .result_net_profit(ranked_net),.result_quantity(ranked_qty),.result_instrument(ranked_instrument),
   .result_buy_venue(ranked_buy),.result_sell_venue(ranked_sell),.accepted_count(),.discarded_count());
+ end else begin : legacy_rank
+  assign selector_ready=legacy_ready;
+  assign selector_valid=legacy_valid;
+  assign count=legacy_count;
+  assign ranked_score=legacy_score;
+  assign ranked_net=legacy_net;
+  assign ranked_qty=legacy_qty;
+  assign ranked_instrument=legacy_instrument;
+  assign ranked_buy=legacy_buy;
+  assign ranked_sell=legacy_sell;
+ end
  assign result_valid=state==RESULT;
  assign result_error=batch_error;
  assign result_has_candidate=result_valid&&!batch_error&&selector_valid;

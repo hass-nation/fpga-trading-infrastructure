@@ -109,17 +109,18 @@ def measure_paths(paths,links):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed",type=int,required=True,choices=(1,2))
-    parser.add_argument("--variant",choices=("reference","optimized","split"),default="optimized")
+    parser.add_argument("--variant",choices=("reference","optimized","split","parallel","parallel-six"),default="optimized")
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--raw-report",type=Path,required=True)
     args=parser.parse_args()
     sources=[*SOURCES,TARGET]
     optimized=int(args.variant!="reference")
-    split=int(args.variant=="split")
+    split=int(args.variant in ("split","parallel"))
+    parallel=int(args.variant in ("parallel","parallel-six"))
     with tempfile.TemporaryDirectory(prefix="cdc-pnr-") as tmp:
         netlist,config,report,sdf,constraints=(Path(tmp)/x for x in ("mapped.json","design.config","report.json","design.sdf","clocks.py"))
         constraints.write_text("".join(f'ctx.addClock("{clock}", {mhz})\n' for clock,mhz in CLOCKS.items()))
-        subprocess.run(["yosys","-q","-p",f'read_verilog -sv {" ".join(sources)}; chparam -set OPTIMIZED_SCORE {optimized} -set SPLIT_PRODUCTS {split} {TOP}; synth_ecp5 -top {TOP} -json "{netlist}"; check -assert'],cwd=ROOT,check=True)
+        subprocess.run(["yosys","-q","-p",f'read_verilog -sv {" ".join(sources)}; chparam -set OPTIMIZED_SCORE {optimized} -set SPLIT_PRODUCTS {split} -set PARALLEL_TOPK {parallel} {TOP}; synth_ecp5 -top {TOP} -json "{netlist}"; check -assert'],cwd=ROOT,check=True)
         paths=gray_paths(json.loads(netlist.read_text())["modules"][TOP])
         print("Verified eight mapped two-stage pointer synchronizer chains",flush=True)
         subprocess.run(["nextpnr-ecp5","--85k","--package","CABGA381","--speed","6","--seed",str(args.seed),
@@ -141,7 +142,7 @@ def main():
         links=sdf_interconnects(sdf.read_text())
         paths=measure_paths(paths,links)
         version=subprocess.run(["nextpnr-ecp5","--version"],check=True,capture_output=True,text=True)
-        result={"schema":"ecp5-cdc-timing-v1","target":{"device":"LFE5U-85F","package":"CABGA381","speed":6},"top":TOP,"seed":args.seed,"variant":args.variant,"optimized_score":optimized,"split_products":split,
+        result={"schema":"ecp5-cdc-timing-v1","target":{"device":"LFE5U-85F","package":"CABGA381","speed":6},"top":TOP,"seed":args.seed,"variant":args.variant,"optimized_score":optimized,"split_products":split,"parallel_topk":parallel,
                 "tools":{"yosys":subprocess.check_output(["yosys","-V"],text=True).strip(),"nextpnr":(version.stdout or version.stderr).strip()},
                 "clocks":results,"gray_buses":paths,"utilization":raw["utilization"],
                 "source_sha256":{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in sources},

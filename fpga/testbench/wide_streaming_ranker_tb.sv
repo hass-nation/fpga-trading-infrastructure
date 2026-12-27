@@ -1,5 +1,6 @@
 `timescale 1ns/1ps
 module wide_streaming_ranker_tb;
+ parameter integer PARALLEL_TOPK=0;
  localparam W=32,K=4;
  logic clock=0,reset_n=0;always #5 clock=~clock;
  logic batch_valid=0,batch_ready;logic[63:0]batch_first_sequence;
@@ -14,7 +15,7 @@ module wide_streaming_ranker_tb;
  logic signed[W-1:0]result_score,result_net_profit,result_quantity;
  logic[63:0]frame_count,candidate_count,ranked_count,saturated_count,input_stall_cycles,result_stall_cycles;
  logic[63:0]accepted_word_count,frame_stall_cycles;logic[2:0]fifo_level,fifo_high_water;
- wide_streaming_opportunity_ranker #(.WIDTH(W),.K(K),.FIFO_DEPTH(4)) dut(.*);
+ wide_streaming_opportunity_ranker #(.WIDTH(W),.K(K),.FIFO_DEPTH(4),.PARALLEL_TOPK(PARALLEL_TOPK)) dut(.*);
  integer cycles=0,rank_stalls=0,descriptor_stalls=0,word_stalls=0;
  integer b=0;logic stress=0;
  logic[31:0] random_state=32'hd091b32c;
